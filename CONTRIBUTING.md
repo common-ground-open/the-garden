@@ -10,7 +10,7 @@ Contributions are welcome via GitHub Pull Requests. Every PR automatically runs 
 
 ## Hard Contribution Rules
 
-1. **Single-file, CSP-enforced zero-network invariant.** `the-garden.html` must stay self-contained with its strict `Content-Security-Policy` (`default-src 'none'`, `connect-src 'none'`, exact `'sha256-...'` hashes on `script-src`, no `'unsafe-inline'` scripts). If you edit inline JS, update the matching `script-src` SHA-256 hash so `verify.py` passes.
+1. **Single-file, CSP-enforced zero-network invariant.** `the-garden.html` must stay self-contained with its strict `Content-Security-Policy` (`default-src 'none'`, `connect-src 'none'`, `img-src data:`, exact `'sha256-...'` hashes on `script-src`, no `'unsafe-inline'` scripts). If you edit inline JS in a reviewed PR, update both the `script-src` SHA-256 hash and [`RELEASE-HASHES.md`](RELEASE-HASHES.md) so `verify.py` passes (reviewers compare `RELEASE-HASHES.md` diffs directly).
 2. **Zero real personal data or vendor lock-in.** All sample boards and fixtures must be 100% synthetic (`example.invalid`, `TEST-NET` IPs).
 3. **DCO sign-off on every commit (`git commit -s`).** No CLA is required; DCO sign-off confirms your right to contribute under `Apache-2.0` (`LICENSE`).
 4. **Verify before opening a PR.** Run `python3 verify.py` (or `py -3 verify.py` on Windows) and confirm exit code `0`.

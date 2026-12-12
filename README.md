@@ -19,13 +19,13 @@
 The app opens with a built-in **4-step 60-second walkthrough** and **3 starter scenarios** (*Vendor Invoice Dispute*, *Incident Triage*, and *Personal Bill Check*):
 
 1. Pick a starter scenario (or drop your own PNG/JPG screenshot).
-2. On the **Pinboard**, press `P` and drag across the sensitive card, switch to **Redact** (`R`) to paint solid black boxes over the email, token, IP, or member ID, then click **Burn Export Render**.
+2. On the **Pinboard**, press `P` and drag across the sensitive card, switch to **Redact** (`R`) to paint solid black boxes over the email, token, IP, or member ID, then click **Save Redacted PNG**.
    - Redacted pixels are overwritten with solid black and re-encoded into a fresh PNG without source metadata.
 3. Open **Decisions** (`2`) → choose option **`a`**, **`b`**, or **`c`** → click **Send to Outbox** to walk through:
    - **Secret-lint text guard** (flags stray emails, tokens, and IPs in text fields until redacted)
    - **Selective disclosure toggles** (withhold private rationale as a salted `_sd` commitment)
    - **Ed25519 packet signing (`RFC-0001` Draft 0.2):** Emits compliant `grove-packet.v1` envelopes (`gp`, `kind`, `issuer.key`, `audience`, `issued_at`, `chain`, `provenance`, decoy-padded `_sd` arrays, and `sig` over `grove-packet.v1/sig\n || sha256(JCS)`).
-4. Open **Outbox** (`4`) to either:
+4. Open **Outbox** (`3`) to either:
    - **Use any LLM you already have (offline air-gap):** Click **Copy as gp-render-v1…** and paste the clean block into ChatGPT, Claude, Gemini, or a local Ollama model, then paste the model's answer back into **Paste AI reply → Verify citations** (or click **Paste sample AI reply** to see a real, truncated, and fabricated ID flagged immediately).
    - **Download & verify offline:** Click **Download packet (.json)** and verify the exported file directly with [`the-forest`](https://github.com/common-ground-open/the-forest)’s `gp_cli.py verify` or `gp_cli.mjs verify`.
 
@@ -57,7 +57,7 @@ python3 verify.py          # Linux / macOS
 py -3 verify.py            # Windows
 ```
 
-`verify.py` parses every inline `<script>` block with `node --check`, verifies the `<meta http-equiv="Content-Security-Policy">` tag blocks all network directives (`default-src 'none'`, `connect-src 'none'`, no `'unsafe-inline'` in `script-src`), checks that every script SHA-256 hash matches the CSP header byte-for-byte, runs a live Node smoke test signing an `RFC-0001` Draft 0.2 `grove-packet.v1` packet and verifying it independently via `node:crypto`, and confirms zero external `http(s)://` URLs exist.
+`verify.py` parses `the-garden.html` and `index.html` with Python's `HTMLParser` (**never executing any script from the HTML**), validates every `Content-Security-Policy` directive token-by-token (`default-src 'none'`, `connect-src 'none'`, `img-src data:`, exact `'sha256-...'` `script-src` hashes), syntax-checks inline JS with `node --check`, confirms zero external `http(s)://` URLs, and checks file SHA-256 digests against [`RELEASE-HASHES.md`](RELEASE-HASHES.md).
 
 ---
 
