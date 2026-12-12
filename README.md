@@ -1,0 +1,61 @@
+# The Garden
+
+**The Garden is a single-file, offline personal workspace for keeping private notes, blacking out sensitive regions of screenshots, and exporting signed packets.** It runs locally in your browser with no server, no account, and no network access.
+
+*Nurture your garden (personal). Tend your grove (team). Steward the forest (public) — on Common Ground.*
+
+**Common Ground** is the umbrella project:
+* **The Garden (personal)** — This repository (`the-garden.html`). The runnable offline app for one person.
+* **A Grove (team)** — Any private team system that accepts and verifies `grove-packet.v1` packets inside an organization's own walls. *(There is no turnkey Grove app yet.)*
+* **The Forest (public)** — The companion [`the-forest`](https://github.com/common-ground-open/the-forest) repository holding the public-domain wire specification (`RFC-0001`) and conformance test suites.
+
+---
+
+## Try It Offline in 60 Seconds
+
+*(Note: clicking `the-garden.html` inside GitHub's file browser shows source code, not the app. Download `the-garden.html` from [**Releases**](https://github.com/common-ground-open/the-garden/releases)—or click **Raw → Save As**—then double-click the saved file on your computer.)*
+
+1. Open **`the-garden.html`** in any modern browser.
+2. Click **Load Sample Board**.
+3. Open **Pinboard** (or press `P`), drag across the contact card, switch to **Redact** (`R`) to paint solid black boxes over the email, token, and IP lines, then click **Burn Export Render**.
+   - Redacted pixels are overwritten with solid black and re-encoded into a fresh PNG without source metadata.
+4. Open **Decisions** (`2`) → click **Add sample decision** → choose option **`b`** → click **Send to Outbox** to walk through:
+   - **Secret-lint text guard** (flags emails, tokens, and IPs in text fields until redacted)
+   - **Selective disclosure toggles** (choose which fields travel with the packet)
+   - **Ed25519 packet signing** (WebCrypto where supported, with an identical pure-JS fallback)
+
+---
+
+## What It Guarantees
+
+* **Nothing loads from or sends to the internet.** The file carries a strict browser `Content-Security-Policy` (`default-src 'none'; connect-src 'none'; script-src 'sha256-...'`) telling your browser to block every network request and every unapproved script. You can verify this in **DevTools → Network**.
+* **Real burn-in image redaction.** Exported PNGs permanently overwrite redacted rectangles with black pixels instead of hiding them under CSS or SVG overlays.
+* **Mechanical Export Gate.** Text guards run first, side effects are listed plainly, and aborting creates no packet and writes nothing to the outbox.
+* **Offline AI citation check.** The Garden never calls an AI model. If you want AI help, copy a clean export into whatever AI you use and paste the answer back—the citation checker flags any ID that isn't on your board, is cut short, or wasn't in what you exported.
+* **High-contrast themes.** Dark (Obsidian Charcoal) and light (Paper Light) themes were checked at `>= 4.5:1` text contrast in headless Chrome across `85%–150%` text scaling.
+
+### What This Does Not Do
+
+* **It cannot prove a human pressed Approve.** A signature proves which local key signed, nothing more. If someone wires an AI agent with browser control to click Approve, the packet bytes look identical. What the protocol provides is accountability back to one enrolled member—so *"the AI did it"* is never an excuse.
+* **Image redaction is manual.** Export guards check text fields only. Text inside screenshots is protected only if you paint over it yourself.
+* **There is no Grove app yet.** This repo is the personal Garden app; [`the-forest`](https://github.com/common-ground-open/the-forest) holds the wire spec and test suite.
+* **The wire spec is still a draft.** `RFC-0001` freezes once two independent implementations pass the full conformance suite.
+
+---
+
+## Run the Integrity Check
+
+No packages to install. Requires Python 3.9+ and Node 18+ (CI tests on Python 3.12 and Node 22 across Linux, macOS, and Windows):
+
+```sh
+python3 verify.py          # Linux / macOS
+py -3 verify.py            # Windows
+```
+
+`verify.py` parses every inline `<script>` block with `node --check`, verifies the `<meta http-equiv="Content-Security-Policy">` tag blocks all network directives (`default-src 'none'`, `connect-src 'none'`, no `'unsafe-inline'` in `script-src`), checks that every script SHA-256 hash matches the CSP header byte-for-byte, and confirms zero external `http(s)://` URLs exist in the file.
+
+---
+
+## Licensing
+
+Licensed under [`Apache-2.0`](LICENSE). All built-in sample names, emails (`example.invalid`), IP addresses (`TEST-NET`), and demo tokens are synthetic.
