@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-ogJJfodTeacDdC2IhzlFkz6O75FH7IRAE2PMnuNbxFI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-D0V29YmfjKYxo65OM35ymEZ05fNOtKfik5GLsLm5xKI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The Garden · Ring 0</title>
 <script>(function(){try{var t=localStorage.getItem('garden.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('garden.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
@@ -238,6 +238,25 @@ details>summary{cursor:pointer;font-size:.875rem;color:var(--text);margin:.3rem 
 .help{width:min(38rem,94vw)}
 .help table td{white-space:normal}
 
+/* guided tour + starter scenarios */
+.tour{background:var(--card);border:1px solid var(--border-strong);border-left:3px solid var(--sage);border-radius:14px;padding:.8rem 1rem;margin-bottom:1rem}
+.tour-h{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-bottom:.55rem}
+.tour-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.5rem}
+.tstep{display:grid;grid-template-columns:1.55rem minmax(0,1fr);gap:.5rem;align-items:start;text-align:left;font:inherit;color:var(--text);
+  background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:.55rem .65rem;cursor:pointer}
+.tstep:hover{border-color:var(--sage)}
+.tstep.done{border-color:var(--sage);background:var(--sage-soft)}
+.tstep .tn{display:grid;place-items:center;width:1.45rem;height:1.45rem;border-radius:50%;border:1px solid var(--border-strong);font-size:.8125rem;font-weight:700;background:var(--card);color:var(--text)}
+.tstep.done .tn{background:var(--sage);color:var(--on-accent);border-color:transparent}
+.tstep strong{display:block;font-size:.875rem;line-height:1.25}
+.tstep span.sub{display:block;font-size:.8125rem;color:var(--muted);margin-top:.15rem;line-height:1.35}
+.scenarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr));gap:.6rem;margin-top:.9rem;text-align:left}
+.sc-card{display:grid;gap:.3rem;align-content:start;text-align:left;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border-strong);border-radius:12px;padding:.7rem .8rem;cursor:pointer}
+.sc-card:hover{border-color:var(--sage);background:var(--sage-soft)}
+.sc-card strong{font-size:.9rem}
+.sc-card .tiny{line-height:1.35}
+.tour-note{font-size:.8125rem;color:var(--muted);margin:.55rem 0 0;line-height:1.4}
+
 @media (max-width:1000px){
   body{overflow:auto}
   .app{display:block;height:auto}
@@ -272,6 +291,7 @@ details>summary{cursor:pointer;font-size:.875rem;color:var(--text);margin:.3rem 
       <button class="btn iconbtn" id="scaleUp" aria-label="Larger text">A+</button>
     </div>
     <button class="btn" id="themeBtn" aria-pressed="false">Paper Light</button>
+    <button class="btn" id="tourBtn" aria-pressed="true" title="Toggle 60-second walkthrough">Guide</button>
     <button class="btn iconbtn" id="helpBtn" aria-label="Keyboard shortcuts">?</button>
   </header>
   <nav class="rail" id="rail" aria-label="Rooms and garden status"></nav>
@@ -443,11 +463,11 @@ const DB = {
 };
 
 /* ===================== state ===================== */
-const fresh = () => ({ v: 1, boards: [], activeBoard: null, pins: [], decisions: [], outbox: [], ledger: [], key: null, compute: 'off', nextPin: 1, nextDec: 1, lastBackupAt: null, lastChangeAt: null, created: nowISO() });
+const fresh = () => ({ v: 1, boards: [], activeBoard: null, pins: [], decisions: [], outbox: [], ledger: [], key: null, compute: 'off', nextPin: 1, nextDec: 1, lastBackupAt: null, lastChangeAt: null, tourDismissed: false, created: nowISO() });
 let S = fresh();
 const UI = { room: 'pinboard', mode: 'interact', view: 'board', selPin: null, selDec: null, selPacket: null, picked: new Set(), drag: null,
   lastRender: '', lastRenderIds: [], cite: null, aiReply: '', bundle: null, bundleVerify: null, verifyPaste: '', verifyResult: null,
-  sigCache: new Map(), chain: null, discloseFields: new Set(), recipient: '', boot: null, storage: 'IndexedDB' };
+  sigCache: new Map(), chain: null, discloseFields: new Set(), recipient: '', boot: null, storage: 'IndexedDB', tourVerified: false };
 let saveTimer = null;
 function save(opts = {}) {
   if (!opts.quiet) S.lastChangeAt = nowISO();
@@ -488,66 +508,115 @@ const SVG_HEAD = (title, sub) => `<svg xmlns="http://www.w3.org/2000/svg" width=
 <text x="40" y="58" font-family="${FONT}" font-size="30" font-weight="700" fill="#1f2a24">${title}</text>
 <text x="40" y="86" font-family="${FONT}" font-size="15" fill="#56625b">${sub}</text>`;
 const SAMPLE_BOARDS = [
-  { name: 'Sample · Renewal sketch', svg: SVG_HEAD('Q3 Tool Renewal — Options Sketch', 'Synthetic sample board · every name, address and number here is fictional') +
-    sticky(40, 116, '#fde68a', -1.2, 'A · Renew as-is', '12 months, flat price', 'Low effort, no change') +
-    sticky(345, 112, '#bbf7d0', .8, 'B · Switch to Tool Beta', '~6 weeks migration', 'Cheaper after year one') +
-    sticky(650, 118, '#fbcfe8', -.6, 'C · Pause &amp; reassess', '90-day extension', 'Buys time at a premium') +
+  { id: 'vendor', label: 'Vendor Invoice Dispute', tag: 'Team / Finance', blurb: 'Billing mismatch with vendor email, portal token & license IP to redact.',
+    name: 'Sample · Vendor Invoice', svg: SVG_HEAD('Invoice INV-2026-0412 — Seat Discrepancy', 'Synthetic sample board · every name, address and number here is fictional') +
+    sticky(40, 116, '#fde68a', -1.2, 'A · Pay as billed', '105 seats ($21,000)', 'Fast, skips audit') +
+    sticky(345, 112, '#bbf7d0', .8, 'B · Hold &amp; credit memo', 'Send redacted seat count', 'Request 5-seat credit') +
+    sticky(650, 118, '#fbcfe8', -.6, 'C · Pay 100, true-up', 'Pay contracted seats', '30-day usage review') +
     `<g transform="translate(40 330)"><rect width="440" height="230" rx="10" fill="#ffffff" stroke="#cfc8b8"/>
      <text x="20" y="36" font-family="${FONT}" font-size="18" font-weight="700" fill="#1f2a24">Vendor contact (fictional)</text>
-     <text x="20" y="76" font-family="${MONO}" font-size="17" fill="#22302a">renewals@example.invalid</text>
+     <text x="20" y="76" font-family="${MONO}" font-size="17" fill="#22302a">billing@acme-vendor.example.invalid</text>
      <text x="20" y="112" font-family="${MONO}" font-size="17" fill="#22302a">Portal token: tok_test_9fJ2kQ7xLm4Pz8Rw</text>
      <text x="20" y="148" font-family="${MONO}" font-size="17" fill="#22302a">License server: 192.0.2.44</text>
      <text x="20" y="184" font-family="${MONO}" font-size="17" fill="#22302a">Account ref: ACCT-0000-SAMPLE</text>
-     <text x="20" y="214" font-family="${FONT}" font-size="14" fill="#56625b">Pin this card, then redact before it leaves.</text></g>
+     <text x="20" y="214" font-family="${FONT}" font-size="14" fill="#56625b">Pin this card (P), then redact (R) before it leaves.</text></g>
      <g transform="translate(520 330)"><rect width="400" height="230" rx="10" fill="#ffffff" stroke="#cfc8b8"/>
-     <text x="20" y="36" font-family="${FONT}" font-size="18" font-weight="700" fill="#1f2a24">Seats used per month</text>
-     ${[62, 70, 74, 88, 91, 97].map((v, i) => `<rect x="${36 + i * 58}" y="${200 - v * 1.4}" width="38" height="${v * 1.4}" rx="4" fill="${i > 3 ? '#2f7a52' : '#7fb79a'}"/><text x="${55 + i * 58}" y="222" text-anchor="middle" font-family="${FONT}" font-size="14" fill="#56625b">${'JFMAMJ'[i]}</text>`).join('')}
-     <line x1="28" y1="64" x2="380" y2="64" stroke="#b45309" stroke-dasharray="6 5"/><text x="380" y="58" text-anchor="end" font-family="${FONT}" font-size="13" fill="#8a4b0a">licence cap 100</text></g></svg>` },
-  { name: 'Sample · Garden beds', svg: SVG_HEAD('Saturday Garden Plan', 'Synthetic sample board · plot lead and codes are fictional') +
-    [['Tomatoes', '#fca5a5', 40, 120], ['Beans', '#86efac', 270, 120], ['Herbs', '#a7f3d0', 40, 300], ['Squash', '#fde68a', 270, 300]].map(([n, c, x, y]) =>
-      `<g transform="translate(${x} ${y})"><rect width="210" height="160" rx="10" fill="${c}" stroke="rgba(0,0,0,.18)"/>${[0, 1, 2].map(r => `<line x1="16" y1="${50 + r * 36}" x2="194" y2="${50 + r * 36}" stroke="rgba(0,0,0,.18)" stroke-dasharray="3 6"/>`).join('')}<text x="16" y="34" font-family="${FONT}" font-size="20" font-weight="700" fill="#1f2a24">${n}</text></g>`).join('') +
-    `<g transform="translate(520 112)"><rect width="400" height="170" rx="10" fill="#ffffff" stroke="#cfc8b8"/>
-     <text x="20" y="36" font-family="${FONT}" font-size="18" font-weight="700" fill="#1f2a24">Watering &amp; chores</text>
-     <text x="20" y="72" font-family="${FONT}" font-size="17" fill="#22302a">Mon · Wed · Fri — 7:00, soak beds</text>
-     <text x="20" y="104" font-family="${FONT}" font-size="17" fill="#22302a">Sun — turn compost, check stakes</text>
-     <text x="20" y="136" font-family="${FONT}" font-size="17" fill="#22302a">Harvest herbs before they bolt</text></g>
-     <g transform="translate(520 300)"><rect width="400" height="200" rx="10" fill="#fffdf6" stroke="#cfc8b8"/>
-     <text x="20" y="36" font-family="${FONT}" font-size="18" font-weight="700" fill="#1f2a24">Plot notes (fictional)</text>
-     <text x="20" y="72" font-family="${MONO}" font-size="16" fill="#22302a">Plot lead: plot-lead@example.invalid</text>
-     <text x="20" y="104" font-family="${MONO}" font-size="16" fill="#22302a">Plot ref: 000-12-3456</text>
-     <text x="20" y="136" font-family="${MONO}" font-size="16" fill="#22302a">Soil sensor hub: 198.51.100.7</text>
-     <text x="20" y="168" font-family="${MONO}" font-size="16" fill="#22302a">Shed code: 4417</text></g>
-     <path d="M560 560 Q 720 480 880 560" fill="none" stroke="#d97706" stroke-width="3" stroke-dasharray="8 6"/><circle cx="720" cy="521" r="14" fill="#f59e0b"/>
-     <text x="40" y="520" font-family="${FONT}" font-size="15" fill="#56625b">Sun path: beds on the south edge get the long afternoon light.</text></svg>` }
+     <text x="20" y="36" font-family="${FONT}" font-size="18" font-weight="700" fill="#1f2a24">Billed vs. contracted seats</text>
+     ${[88, 92, 95, 98, 100, 105].map((v, i) => `<rect x="${36 + i * 58}" y="${200 - v * 1.3}" width="38" height="${v * 1.3}" rx="4" fill="${v > 100 ? '#b45309' : '#2f7a52'}"/><text x="${55 + i * 58}" y="222" text-anchor="middle" font-family="${FONT}" font-size="14" fill="#56625b">${'JFMAMJ'[i]}</text>`).join('')}
+     <line x1="28" y1="70" x2="380" y2="70" stroke="#b45309" stroke-dasharray="6 5"/><text x="380" y="64" text-anchor="end" font-family="${FONT}" font-size="13" fill="#8a4b0a">contract cap 100</text></g></svg>`,
+    decision: {
+      question: 'Vendor invoice INV-2026-0412 bills 105 seats vs 100 contracted — how do we respond?',
+      options: {
+        a: 'Pay all 105 seats as billed and confirm with billing@acme-vendor.example.invalid',
+        b: 'Hold payment, send redacted seat count to Finance, and request a 5-seat credit memo',
+        c: 'Pay 100 contracted seats now and open a 30-day usage true-up review'
+      },
+      rationale: 'Finance needs the signed dispute record without exposing vendor portal tokens or internal license-server IP 192.0.2.44.'
+    } },
+  { id: 'incident', label: 'Incident Triage', tag: 'Ops / Engineering', blurb: 'Error trace with internal gateway IP, auth token & on-call email.',
+    name: 'Sample · Incident Triage', svg: SVG_HEAD('Staging Gateway 502 Spike — Triage Notes', 'Synthetic sample board · hosts, emails and tokens are fictional') +
+    sticky(40, 116, '#fca5a5', -.9, 'A · Roll back to v2.3', 'Restore service in 5m', 'Drops new metrics') +
+    sticky(345, 114, '#bbf7d0', .7, 'B · Shift 50% traffic', 'Use standby pool', 'Capture clean traces') +
+    sticky(650, 118, '#fde68a', -.5, 'C · Drain &amp; hold 15m', 'Keep v2.4 live', 'Risk of timeout cascade') +
+    `<g transform="translate(40 330)"><rect width="460" height="230" rx="10" fill="#182026" stroke="#36424a"/>
+     <text x="20" y="36" font-family="${MONO}" font-size="16" font-weight="700" fill="#f8fafc">gateway-edge.log (synthetic)</text>
+     <text x="20" y="74" font-family="${MONO}" font-size="15" fill="#fca5a5">ERR 502 upstream timeout (rate=18.4%)</text>
+     <text x="20" y="108" font-family="${MONO}" font-size="15" fill="#fde68a">Host: 198.51.100.24 · pool=edge-west</text>
+     <text x="20" y="142" font-family="${MONO}" font-size="15" fill="#fde68a">Auth: tok_test_4mK9vR2pQx7Ln3Bz</text>
+     <text x="20" y="176" font-family="${MONO}" font-size="15" fill="#cbd5e1">Page: oncall@ops.example.invalid</text>
+     <text x="20" y="212" font-family="${FONT}" font-size="14" fill="#94a3b8">Pin this trace and black out host/token/email before sharing.</text></g>
+     <g transform="translate(530 330)"><rect width="390" height="230" rx="10" fill="#ffffff" stroke="#cfc8b8"/>
+     <text x="20" y="36" font-family="${FONT}" font-size="18" font-weight="700" fill="#1f2a24">502 error rate (last 30m)</text>
+     ${[1, 1, 2, 14, 19, 18].map((v, i) => `<rect x="${30 + i * 56}" y="${200 - v * 6.5}" width="36" height="${v * 6.5}" rx="4" fill="${v > 5 ? '#b91c1c' : '#2f7a52'}"/><text x="${48 + i * 56}" y="222" text-anchor="middle" font-family="${FONT}" font-size="13" fill="#56625b">${['-25m', '-20m', '-15m', '-10m', '-5m', 'now'][i]}</text>`).join('')}</g></svg>`,
+    decision: {
+      question: 'Staging gateway 502 spike after v2.4 deploy — immediate response?',
+      options: {
+        a: 'Roll back gateway to v2.3 immediately and notify oncall@ops.example.invalid',
+        b: 'Shift 50% traffic to standby pool and export redacted error traces for review',
+        c: 'Hold v2.4 for 15 minutes while draining stale connections'
+      },
+      rationale: 'Keep internal gateway IP 198.51.100.24 and bearer tokens private while logging the signed mitigation choice.'
+    } },
+  { id: 'personal', label: 'Personal Bill Check', tag: 'Everyday / Non-IT', blurb: 'Clinic statement with duplicate charge & Member ID to scrub before AI help.',
+    name: 'Sample · Personal Bill', svg: SVG_HEAD('Clinic Statement — Duplicate Lab Charge', 'Synthetic sample board · member number and clinic details are fictional') +
+    sticky(40, 116, '#fde68a', -.8, 'A · Email clinic directly', 'Ask for coding review', 'Wait 2–3 weeks') +
+    sticky(345, 114, '#bbf7d0', .6, 'B · Scrub &amp; draft appeal', 'Redact Member ID first', 'Ask my LLM for letter') +
+    sticky(650, 118, '#fbcfe8', -.4, 'C · Pay undisputed part', 'Hold the $240 lab line', 'Wait for insurer EOB') +
+    `<g transform="translate(40 330)"><rect width="450" height="230" rx="10" fill="#ffffff" stroke="#cfc8b8"/>
+     <text x="20" y="36" font-family="${FONT}" font-size="18" font-weight="700" fill="#1f2a24">Patient billing box (fictional)</text>
+     <text x="20" y="76" font-family="${MONO}" font-size="17" fill="#22302a">Member ID: 000-12-3456</text>
+     <text x="20" y="112" font-family="${MONO}" font-size="17" fill="#22302a">Clinic: care@clinic.example.invalid</text>
+     <text x="20" y="148" font-family="${MONO}" font-size="17" fill="#22302a">Portal ref: MED-9901-SAMPLE</text>
+     <text x="20" y="184" font-family="${FONT}" font-size="16" fill="#22302a">Line 1: Routine panel — $0 (covered)</text>
+     <text x="20" y="214" font-family="${FONT}" font-size="16" font-weight="700" fill="#b45309">Line 2: Duplicate panel — $240 billed</text></g>
+     <g transform="translate(520 330)"><rect width="400" height="230" rx="10" fill="#fffdf6" stroke="#cfc8b8"/>
+     <text x="20" y="36" font-family="${FONT}" font-size="18" font-weight="700" fill="#1f2a24">Offline → Any LLM workflow</text>
+     <text x="20" y="78" font-family="${FONT}" font-size="16" fill="#22302a">1. Black out Member ID &amp; email locally.</text>
+     <text x="20" y="114" font-family="${FONT}" font-size="16" fill="#22302a">2. Keep personal notes withheld (_sd).</text>
+     <text x="20" y="150" font-family="${FONT}" font-size="16" fill="#22302a">3. Copy clean prompt into your own AI.</text>
+     <text x="20" y="186" font-family="${FONT}" font-size="16" fill="#22302a">4. Paste AI reply back to verify citations.</text></g></svg>`,
+    decision: {
+      question: 'Clinic statement includes a duplicate $240 lab charge — how should I handle it?',
+      options: {
+        a: 'Email care@clinic.example.invalid to ask for an itemized coding review',
+        b: 'Black out Member ID on the bill, export a clean summary, and ask my LLM to draft a dispute letter',
+        c: 'Pay the undisputed balance now and wait for the insurer EOB'
+      },
+      rationale: 'I want an AI to help draft a clear appeal letter without ever pasting my Member ID 000-12-3456 or clinic email into a chatbot.'
+    } }
 ];
-async function rasterize(src, w, h, scale) {
-  const img = await loadImg(src);
-  const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
-  return { src: c.toDataURL('image/png'), w: c.width, h: c.height };
+async function ensureSampleBoard(sb) {
+  const have = S.boards.find(b => b.name === sb.name);
+  if (have) return have;
+  const svgURL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sb.svg);
+  const img = await loadImg(svgURL);
+  const r = await rasterize(svgURL, 960, 600, 2); // crisp 2× raster of the vector board
+  imgCache.delete(svgURL); imgReady.delete(svgURL); void img;
+  const b = { id: uid('b'), name: sb.name, src: r.src, w: r.w, h: r.h, added: nowISO(), sample: true, scenarioId: sb.id };
+  S.boards.push(b);
+  return b;
 }
-async function addBoard(src, name) {
-  const img = await loadImg(src);
-  const w = img.naturalWidth || 960, h = img.naturalHeight || 600;
-  const s = Math.min(1, 3200 / Math.max(w, h));
-  const r = await rasterize(src, w, h, s); // re-encode → drops EXIF/metadata from source files
-  const b = { id: uid('b'), name, src: r.src, w: r.w, h: r.h, added: nowISO() };
-  S.boards.push(b); S.activeBoard = b.id; UI.view = 'board'; save(); return b;
+async function loadScenario(scenarioId) {
+  const sb = SAMPLE_BOARDS.find(x => x.id === scenarioId) || SAMPLE_BOARDS[0];
+  const b = await ensureSampleBoard(sb);
+  S.activeBoard = b.id; UI.view = 'board'; UI.room = 'pinboard';
+  let dec = S.decisions.find(d => d.question === sb.decision.question);
+  if (!dec) {
+    dec = { id: uid('d'), n: S.nextDec++, created: nowISO(), question: sb.decision.question, options: { ...sb.decision.options }, choice: null, rationale: sb.decision.rationale, pins: [], exports: [], scenarioId: sb.id };
+    S.decisions.push(dec);
+  }
+  UI.selDec = dec.id;
+  save(); render();
+  toast(`Loaded “${sb.label}”. Press P to pin the sensitive box, then R to redact it.`);
 }
 async function loadSampleBoards() {
   let first = null;
   for (const sb of SAMPLE_BOARDS) {
-    const have = S.boards.find(b => b.name === sb.name);
-    if (have) { first = first || have; continue; }
-    const svgURL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sb.svg);
-    const img = await loadImg(svgURL);
-    const r = await rasterize(svgURL, 960, 600, 2); // crisp 2× raster of the vector board
-    imgCache.delete(svgURL); imgReady.delete(svgURL); void img;
-    const b = { id: uid('b'), name: sb.name, src: r.src, w: r.w, h: r.h, added: nowISO(), sample: true };
-    S.boards.push(b); first = first || b;
+    const b = await ensureSampleBoard(sb);
+    first = first || b;
   }
   S.activeBoard = first.id; UI.view = 'board'; UI.room = 'pinboard'; save(); render();
-  toast('Sample boards loaded. Press P and drag to pin a region.');
+  toast('3 sample scenarios loaded. Press P and drag to pin a sensitive region.');
 }
 function readImageFile(file, name) {
   if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) { toast('Only PNG, JPG or WebP images can become boards.', 'warn'); return; }
@@ -1193,10 +1262,12 @@ function resetUI() { Object.assign(UI, { mode: 'interact', view: 'board', selPin
 function newDecision(sample) {
   const d = { id: uid('d'), n: S.nextDec++, created: nowISO(), question: '', options: { a: '', b: '', c: '' }, choice: null, rationale: '', pins: [], exports: [] };
   if (sample) {
-    d.question = 'Which path for the Q3 tool renewal?';
-    d.options = { a: 'Renew as-is for 12 months — confirm the flat quote with renewals@example.invalid', b: 'Switch to Tool Beta and start the 6-week migration in October', c: 'Take the 90-day extension and reassess after the audit' };
-    d.rationale = 'Beta is cheaper after year one, but the migration overlaps the audit window. The extension premium is smaller than the overtime we would burn.';
-    d.pins = S.pins.filter(p => /Renewal/.test(p.boardName)).map(p => p.id).slice(0, 3);
+    const ab = activeBoard();
+    const sb = SAMPLE_BOARDS.find(x => ab && (x.id === ab.scenarioId || x.name === ab.name)) || SAMPLE_BOARDS[0];
+    d.question = sb.decision.question;
+    d.options = { ...sb.decision.options };
+    d.rationale = sb.decision.rationale;
+    d.pins = S.pins.filter(p => !ab || p.boardId === ab.id).map(p => p.id).slice(0, 3);
   }
   S.decisions.push(d); UI.selDec = d.id; UI.room = 'decisions'; save(); render();
   if (!sample) setTimeout(() => $('#dq') && $('#dq').focus(), 0);
@@ -1213,11 +1284,30 @@ const ROOMS = [
 const main = () => $('#main'), insp = () => $('#insp');
 let keyInfo = { fp: '', created: '' };
 async function refreshKeyInfo() { if (S.key) keyInfo = { fp: await fingerprint(S.key.pub), created: S.key.created }; render(); }
+function tourBanner() {
+  if (S.tourDismissed) return '';
+  const s1 = S.pins.some(pinFresh);
+  const s2 = S.outbox.length > 0;
+  const s3 = !!(UI.cite && UI.cite.total > 0);
+  const s4 = !!(UI.tourVerified || (UI.chain && UI.chain.ok) || UI.bundle);
+  const doneCount = [s1, s2, s3, s4].filter(Boolean).length;
+  const steps = [
+    { k: '1', done: s1, title: 'Redact & burn a pin', sub: 'Load a scenario, press P to capture, R to black out, then Burn Export Render.' },
+    { k: '2', done: s2, title: 'Sign at Export Gate', sub: 'Pick a / b / c in Decisions, watch secret-lint catch stray emails, and sign.' },
+    { k: '3', done: s3, title: 'Use any LLM & check IDs', sub: 'Copy clean prompt into your own AI (or try the sample reply) to catch fake IDs.' },
+    { k: '4', done: s4, title: 'Download or verify chain', sub: 'Save a signed RFC-0001 packet (.json) or disclose one withheld field.' }
+  ];
+  return `<section class="tour" aria-label="60-second guided walkthrough">
+    <div class="tour-h"><span class="eyebrow" style="margin:0">60-second walkthrough</span><span class="badge ${doneCount === 4 ? 'ok' : ''}">${doneCount} / 4 complete</span><span class="spacer"></span><button class="btn ghost tiny" data-act="tour-hide">Hide guide</button></div>
+    <div class="tour-steps">${steps.map(x => `<button class="tstep ${x.done ? 'done' : ''}" data-act="tour-step" data-step="${x.k}"><span class="tn" aria-hidden="true">${x.done ? '✓' : x.k}</span><span><strong>${esc(x.title)}</strong><span class="sub">${esc(x.sub)}</span></span></button>`).join('')}</div>
+    <p class="tour-note"><strong>How this pairs with your AI:</strong> This file never makes network calls (<span class="mono">connect-src 'none'</span>). Scrub secrets here offline, copy the clean <span class="mono">gp-render-v1</span> prompt into whichever cloud or local LLM you already use, then paste its reply back in the Outbox to verify every cited packet ID.</p>
+  </section>`;
+}
 function render() {
   renderTop(); renderRail();
   const m = main(), i = insp(), st = m.scrollTop, si = i.scrollTop;
   const rr = { pinboard: [roomPinboard, inspPinboard], decisions: [roomDecisions, inspDecisions], gate: [roomGate, inspGate], outbox: [roomOutbox, inspOutbox] }[UI.room];
-  m.innerHTML = rr[0](); i.innerHTML = rr[1](); m.scrollTop = st; i.scrollTop = si;
+  m.innerHTML = tourBanner() + rr[0](); i.innerHTML = rr[1](); m.scrollTop = st; i.scrollTop = si;
   if (UI.room === 'pinboard') drawStage();
   if (UI.room === 'outbox') verifyVisibleSigs();
 }
@@ -1225,6 +1315,7 @@ function renderTop() {
   const sel = $('#computeSel'); sel.value = S.compute; sel.className = S.compute === 'cloud' ? 'cloud' : '';
   const dark = document.documentElement.dataset.theme !== 'light';
   const tb = $('#themeBtn'); tb.textContent = dark ? 'Paper Light' : 'Obsidian'; tb.setAttribute('aria-pressed', String(!dark)); tb.setAttribute('aria-label', dark ? 'Switch to Paper Light theme' : 'Switch to Obsidian Charcoal theme');
+  const gb = $('#tourBtn'); if (gb) gb.setAttribute('aria-pressed', String(!S.tourDismissed));
 }
 function renderRail() {
   const counts = { pinboard: S.pins.length, decisions: S.decisions.length, gate: S.ledger.length, outbox: S.outbox.length };
@@ -1252,7 +1343,10 @@ function roomPinboard() {
   const view = UI.view === 'pin' && pin ? 'pin' : 'board';
   const head = `<div class="room-head"><div><h1>Pinboard</h1><p class="muted">Paste an image (<kbd>Ctrl</kbd>+<kbd>V</kbd>), drop a PNG/JPG, or load the sample boards. Default mode captures nothing.</p></div>
     <div class="row"><button class="btn primary" data-act="load-sample">Load Sample Board</button><button class="btn" data-act="open-image">Open image…</button></div></div>`;
-  if (!S.boards.length) return head + `<div class="stage" id="dropzone"><div class="welcome"><h2>Your pinboard is empty</h2><p class="muted">Bring in a screenshot or whiteboard photo. Capture only the part you need with <kbd>P</kbd>, black out anything sensitive with <kbd>R</kbd>, and burn it into a flat PNG before it can leave.</p><div class="row"><button class="btn primary" data-act="load-sample">Load Sample Board</button><button class="btn" data-act="open-image">Open image…</button></div><p class="tiny muted" style="margin-top:1rem">Sample boards are synthetic. Every address uses example.invalid.</p></div></div>`;
+  if (!S.boards.length) return head + `<div class="stage" id="dropzone"><div class="welcome" style="max-width:46rem"><h2>Pick a 60-second scenario — or drop your own image</h2><p class="muted">Each starter scenario loads a synthetic screenshot and a matching decision with a hidden email/token trap so you can test burn-in redaction, the Export Gate, and offline AI citation checks right away.</p>
+    <div class="scenarios">${SAMPLE_BOARDS.map(sb => `<button class="sc-card" data-act="load-scenario" data-scenario="${sb.id}"><span class="badge">${esc(sb.tag)}</span><strong>${esc(sb.label)}</strong><span class="tiny muted">${esc(sb.blurb)}</span></button>`).join('')}</div>
+    <div class="row"><button class="btn" data-act="load-sample">Load all 3 sample boards</button><button class="btn" data-act="open-image">Open your own image…</button></div>
+    <p class="tiny muted" style="margin-top:.85rem">All sample data is synthetic (example.invalid, TEST-NET IPs, fictional IDs). Nothing leaves your browser.</p></div></div>`;
   const tabs = `<div class="tabs" role="tablist" aria-label="Boards">${S.boards.map(x => `<button class="tab" role="tab" data-act="board" data-id="${x.id}" aria-selected="${x.id === S.activeBoard}" title="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div>`;
   const tools = `<div class="toolbar"><div class="seg" role="group" aria-label="Mode">
       <button data-act="mode" data-mode="interact" aria-pressed="${UI.mode === 'interact'}">Interact</button>
@@ -1394,9 +1488,9 @@ function roomOutbox() {
    ${[...ob].reverse().map(o => { const p = o.packet, sv = UI.sigCache.get(p.id), seq = p.chain ? p.chain.seq : p.seq; return `<tr class="click ${UI.selPacket === p.id ? 'on' : ''}" data-act="sel-packet" data-id="${p.id}"><td><input type="checkbox" data-act="pick" data-id="${p.id}" aria-label="Select seq ${seq}" ${UI.picked.has(p.id) ? 'checked' : ''}></td><td class="mono">${seq}</td><td class="mono" title="${p.id}">${esc(shortId(p.id))}</td><td>${('question' in p.body) ? esc(p.body.question) : '<span class="muted">[withheld]</span>'}</td><td>${Object.keys(o.private.disclosures || {}).length}</td><td><span class="badge ${sv === undefined ? '' : sv ? 'ok' : 'bad'}">${sv === undefined ? '…' : sv ? '✓ valid' : '✗ bad'}</span></td></tr>`; }).join('')}</tbody></table></div>`
     : `<div class="card"><h2>Outbox is empty</h2><p class="muted">Choose an option in a decision and press <strong>Send to Outbox…</strong>. The Consent Gate runs its guards, then signs the packet here.</p></div>`}
   ${UI.lastRender ? `<div class="card" style="margin-top:1rem"><div class="row"><h2 class="eyebrow" style="margin:0">Last gp-render-v1 prompt</h2><span class="spacer"></span><button class="btn" data-act="recopy">Copy again</button></div><label class="sr" for="lastRender">Last rendered prompt</label><textarea id="lastRender" class="mono" rows="8" readonly style="margin-top:.5rem">${esc(UI.lastRender)}</textarea></div>` : ''}
-  <div class="card" style="margin-top:1rem"><h2 class="eyebrow">Paste AI reply → Verify citations</h2><p class="small muted">Mechanically checks every <span class="mono">gp1:sha256:…</span> id the model wrote against your Outbox. Invented ids are flagged.</p>
-   <label class="sr" for="aiReply">AI reply</label><textarea id="aiReply" rows="5" placeholder="Paste the model's answer here…" style="margin-top:.5rem">${esc(UI.aiReply)}</textarea>
-   <div class="row" style="margin-top:.6rem"><button class="btn primary" data-act="cite">Verify citations</button>${cite ? `<span class="badge ${cite.fabricated ? 'bad' : cite.total ? 'ok' : ''}" id="citeSummary">${cite.total ? `${cite.ok} verified · ${cite.fabricated} fabricated · ${cite.total - cite.ok - cite.fabricated} other` : 'No gp1 ids found'}</span>` : ''}</div>
+  <div class="card" style="margin-top:1rem"><h2 class="eyebrow">Paste AI reply → Verify citations</h2><p class="small muted">The Garden never calls an AI API. Copy a <span class="mono">gp-render-v1</span> prompt above into any cloud or local LLM you already use, then paste its answer here to mechanically check every <span class="mono">gp1:sha256:…</span> id against your Outbox.</p>
+   <label class="sr" for="aiReply">AI reply</label><textarea id="aiReply" rows="5" placeholder="Paste your LLM's answer here — or click Paste sample AI reply below to test hallucination detection…" style="margin-top:.5rem">${esc(UI.aiReply)}</textarea>
+   <div class="row" style="margin-top:.6rem"><button class="btn primary" data-act="cite">Verify citations</button><button class="btn" data-act="sample-ai-reply" ${ob.length ? '' : 'disabled'}>Paste sample AI reply (with 1 fake ID)</button>${cite ? `<span class="badge ${cite.fabricated ? 'bad' : cite.total ? 'ok' : ''}" id="citeSummary">${cite.total ? `${cite.ok} verified · ${cite.fabricated} fabricated · ${cite.total - cite.ok - cite.fabricated} other` : 'No gp1 ids found'}</span>` : ''}</div>
    ${cite && cite.total ? `<div class="tablewrap" style="margin-top:.7rem"><table id="citeTable"><colgroup><col style="width:7.2rem"><col style="width:45%"><col></colgroup><thead><tr><th>Result</th><th>Cited id</th><th>Why</th></tr></thead><tbody>
     ${cite.list.map(c => `<tr data-status="${c.status}"><td><span class="badge ${c.status === 'ok' ? 'ok' : c.status === 'fabricated' ? 'bad' : 'warn'}">${{ ok: '✓ real', fabricated: '✗ fabricated', stray: '! not in prompt', truncated: '! truncated' }[c.status]}</span></td><td class="mono" title="${esc(c.raw)}">${esc(c.raw)}</td><td class="wrap">${esc(c.note)}${c.count > 1 ? ` (×${c.count})` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
 }
@@ -1452,6 +1546,41 @@ function toggleHelp(open) {
 const ACT = {
   room: el => { UI.room = el.dataset.room; UI.mode = 'interact'; render(); main().focus({ preventScroll: true }); },
   'load-sample': () => loadSampleBoards().catch(e => toast(e.message, 'bad')),
+  'load-scenario': el => loadScenario(el.dataset.scenario).catch(e => toast(e.message, 'bad')),
+  'tour-hide': () => { S.tourDismissed = true; save({ quiet: true }); render(); },
+  'tour-step': async el => {
+    const k = el.dataset.step;
+    if (k === '1') {
+      if (!S.boards.length) { await loadScenario('vendor'); return; }
+      UI.room = 'pinboard'; UI.mode = S.pins.length ? 'redact' : 'pin'; UI.view = S.pins.length ? 'pin' : 'board';
+      if (S.pins.length && !UI.selPin) UI.selPin = S.pins[S.pins.length - 1].id;
+      render();
+    } else if (k === '2') {
+      if (!S.decisions.length) { newDecision(true); return; }
+      UI.room = 'decisions'; if (!UI.selDec) UI.selDec = S.decisions[S.decisions.length - 1].id;
+      render();
+    } else if (k === '3') {
+      UI.room = 'outbox';
+      if (S.outbox.length) { const latest = S.outbox[S.outbox.length - 1].packet.id; UI.picked.add(latest); UI.selPacket = latest; }
+      render();
+      setTimeout(() => $('#aiReply') && $('#aiReply').scrollIntoView({ behavior: 'smooth', block: 'center' }), 40);
+    } else if (k === '4') {
+      UI.room = 'outbox';
+      if (S.outbox.length) UI.selPacket = S.outbox[S.outbox.length - 1].packet.id;
+      render();
+    }
+  },
+  'sample-ai-reply': () => {
+    if (!S.outbox.length) { toast('Sign at least one decision into the Outbox first.', 'warn'); return; }
+    const latest = S.outbox[S.outbox.length - 1].packet;
+    const realId = latest.id;
+    const shortCut = realId.slice(0, 23);
+    const fakeId = 'gp1:sha256:' + 'deadbeef'.repeat(8);
+    UI.aiReply = `Based on your signed decision ${realId}, holding payment and sending a redacted summary keeps internal credentials out of the shared record.\n\nA quick follow-up note citing truncated id ${shortCut} should be expanded to the full 64-hex digest.\n\nWarning: an earlier draft referenced ${fakeId}, which does not exist in your Outbox.`;
+    UI.cite = checkCitations(UI.aiReply);
+    render();
+    toast('Sample AI reply checked: 1 real, 1 truncated, 1 fabricated ID flagged.');
+  },
   'open-image': () => $('#fileImg').click(),
   board: el => { S.activeBoard = el.dataset.id; UI.view = 'board'; UI.mode = 'interact'; save({ quiet: true }); render(); },
   mode: el => setMode(el.dataset.mode),
@@ -1471,10 +1600,10 @@ const ACT = {
   'pick-all': () => { const all = S.outbox.map(o => o.packet.id); UI.picked = UI.picked.size === all.length ? new Set() : new Set(all); render(); },
   render: () => copyRender(),
   recopy: async () => toast(await copyText(UI.lastRender) ? 'Copied again.' : 'Clipboard blocked — select the text and copy it.', 'warn'),
-  'verify-chain': async () => { UI.chain = await verifyChain(); render(); },
+  'verify-chain': async () => { UI.chain = await verifyChain(); if (UI.chain.ok) UI.tourVerified = true; render(); },
   cite: () => { UI.aiReply = $('#aiReply').value; UI.cite = checkCitations(UI.aiReply); render(); },
-  'dl-packet': () => { const o = S.outbox.find(x => x.packet.id === UI.selPacket); if (!o) return; download(`grove-packet-seq${o.packet.chain.seq}.json`, JSON.stringify(o.packet, null, 2) + '\n'); },
-  'dl-packet-full': () => { const o = S.outbox.find(x => x.packet.id === UI.selPacket); if (!o) return; download(`grove-packet-seq${o.packet.chain.seq}-with-pngs.json`, JSON.stringify({ packet: o.packet, attachments: Object.entries(o.attachments).map(([pin, a]) => ({ pin, render: a.render, png: a.png })) }, null, 2) + '\n'); },
+  'dl-packet': () => { const o = S.outbox.find(x => x.packet.id === UI.selPacket); if (!o) return; UI.tourVerified = true; download(`grove-packet-seq${o.packet.chain.seq}.json`, JSON.stringify(o.packet, null, 2) + '\n'); render(); },
+  'dl-packet-full': () => { const o = S.outbox.find(x => x.packet.id === UI.selPacket); if (!o) return; UI.tourVerified = true; download(`grove-packet-seq${o.packet.chain.seq}-with-pngs.json`, JSON.stringify({ packet: o.packet, attachments: Object.entries(o.attachments).map(([pin, a]) => ({ pin, render: a.render, png: a.png })) }, null, 2) + '\n'); render(); },
   'disc-field': el => { el.checked ? UI.discloseFields.add(el.dataset.f) : UI.discloseFields.delete(el.dataset.f); },
   disclose: () => { UI.recipient = ($('#recipient') || {}).value || UI.recipient; discloseBundle(); },
   'copy-bundle': async () => toast(await copyText(JSON.stringify(UI.bundle, null, 2)) ? 'Bundle copied.' : 'Clipboard blocked.', ''),
@@ -1540,6 +1669,7 @@ $('#themeBtn').addEventListener('click', () => setTheme(document.documentElement
 $('#scaleRange').addEventListener('input', e => setScale(+e.target.value));
 $('#scaleDown').addEventListener('click', () => setScale(+$('#scaleRange').value - 5));
 $('#scaleUp').addEventListener('click', () => setScale(+$('#scaleRange').value + 5));
+$('#tourBtn').addEventListener('click', () => { S.tourDismissed = !S.tourDismissed; save({ quiet: true }); render(); });
 $('#helpBtn').addEventListener('click', () => toggleHelp(true));
 
 /* ===================== boot ===================== */

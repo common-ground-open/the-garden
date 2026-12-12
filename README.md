@@ -13,16 +13,21 @@
 
 ## Try It Offline in 60 Seconds
 
-*(Note: clicking `the-garden.html` inside GitHub's file browser shows source code, not the app. Download `the-garden.html` from [**Releases**](https://github.com/common-ground-open/the-garden/releases)—or click **Raw → Save As**—then double-click the saved file on your computer.)*
+* **Try it in your browser right now:** [**common-ground-open.github.io/the-garden**](https://common-ground-open.github.io/the-garden/) *(served as a static file; once loaded it makes zero network requests — you can unplug your Wi-Fi or check DevTools → Network).*
+* **Or run it locally from disk:** *(Note: clicking `the-garden.html` inside GitHub's file browser shows source code, not the app. Download `the-garden.html` from [**Releases**](https://github.com/common-ground-open/the-garden/releases)—or click **Raw → Save As**—then double-click the saved file on your computer.)*
 
-1. Open **`the-garden.html`** in any modern browser.
-2. Click **Load Sample Board**.
-3. Open **Pinboard** (or press `P`), drag across the contact card, switch to **Redact** (`R`) to paint solid black boxes over the email, token, and IP lines, then click **Burn Export Render**.
+The app opens with a built-in **4-step 60-second walkthrough** and **3 starter scenarios** (*Vendor Invoice Dispute*, *Incident Triage*, and *Personal Bill Check*):
+
+1. Pick a starter scenario (or drop your own PNG/JPG screenshot).
+2. On the **Pinboard**, press `P` and drag across the sensitive card, switch to **Redact** (`R`) to paint solid black boxes over the email, token, IP, or member ID, then click **Burn Export Render**.
    - Redacted pixels are overwritten with solid black and re-encoded into a fresh PNG without source metadata.
-4. Open **Decisions** (`2`) → click **Add sample decision** → choose option **`b`** → click **Send to Outbox** to walk through:
-   - **Secret-lint text guard** (flags emails, tokens, and IPs in text fields until redacted)
-   - **Selective disclosure toggles** (choose which fields travel with the packet)
-   - **Ed25519 packet signing (`RFC-0001` Draft 0.2):** Emits compliant `grove-packet.v1` envelopes (`gp`, `kind`, `issuer.key`, `audience`, `issued_at`, `chain`, `provenance`, decoy-padded `_sd` arrays, and `sig` over `grove-packet.v1/sig\n || sha256(JCS)`). Click **Download packet (.json)** in the Outbox to verify any exported packet directly with [`the-forest`](https://github.com/common-ground-open/the-forest)’s `gp_cli.py verify` or `gp_cli.mjs verify`.
+3. Open **Decisions** (`2`) → choose option **`a`**, **`b`**, or **`c`** → click **Send to Outbox** to walk through:
+   - **Secret-lint text guard** (flags stray emails, tokens, and IPs in text fields until redacted)
+   - **Selective disclosure toggles** (withhold private rationale as a salted `_sd` commitment)
+   - **Ed25519 packet signing (`RFC-0001` Draft 0.2):** Emits compliant `grove-packet.v1` envelopes (`gp`, `kind`, `issuer.key`, `audience`, `issued_at`, `chain`, `provenance`, decoy-padded `_sd` arrays, and `sig` over `grove-packet.v1/sig\n || sha256(JCS)`).
+4. Open **Outbox** (`4`) to either:
+   - **Use any LLM you already have (offline air-gap):** Click **Copy as gp-render-v1…** and paste the clean block into ChatGPT, Claude, Gemini, or a local Ollama model, then paste the model's answer back into **Paste AI reply → Verify citations** (or click **Paste sample AI reply** to see a real, truncated, and fabricated ID flagged immediately).
+   - **Download & verify offline:** Click **Download packet (.json)** and verify the exported file directly with [`the-forest`](https://github.com/common-ground-open/the-forest)’s `gp_cli.py verify` or `gp_cli.mjs verify`.
 
 ---
 
