@@ -37,7 +37,7 @@ const mainSrc = scripts[1];
 const cut = mainSrc.indexOf('function exportDecision(');
 if (cut < 0) throw new Error('exportDecision marker not found');
 const coreSrc = mainSrc.slice(0, cut)
-  + '\n;globalThis.__EXPORTS__ = { PureEd, Ed, canonBytes, sha256, b64u, unb64u, hex, randBytes, PREFIX_SIG, signDraft02, verifyPacket, validatePacketShape, makeDisclosure, padSd, ensureKey, S, kid };\n})();';
+  + '\n;globalThis.__EXPORTS__ = { PureEd, Ed, canonBytes, sha256, b64u, unb64u, hex, randBytes, PREFIX_SIG, signDraft02, verifyPacket, validatePacketShape, makeDisclosure, padSd, ensureKey, S, kid, rasterize, addBoard, loadScenario, loadSampleBoards };\n})();';
 
 const sandbox = {
   console, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer, DataView, BigInt,
@@ -58,6 +58,9 @@ vm.runInNewContext(patched, sandbox);
 
 (async () => {
   const E = sandbox.__EXPORTS__;
+  for (const fn of ['rasterize', 'addBoard', 'loadScenario', 'loadSampleBoards']) {
+    if (typeof E[fn] !== 'function') throw new Error('Missing required board helper: ' + fn);
+  }
   await E.Ed.init(true); // pure-JS RFC 8032 check
   if (!E.Ed.selftest.rfc8032) throw new Error('RFC 8032 self-test failed');
   await E.ensureKey();

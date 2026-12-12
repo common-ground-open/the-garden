@@ -1,6 +1,6 @@
 # The Garden
 
-**The Garden is a single-file, offline personal workspace for keeping private notes, blacking out sensitive regions of screenshots, and exporting signed packets.** It runs locally in your browser with no server, no account, and no network access.
+**The Garden is an LLM-agnostic, offline-first workspace for blacking out sensitive screenshots, writing private notes, and signing portable decision records—so no AI vendor owns your receipts.** It runs locally in your browser as a single HTML file with no server, no account, and no network access, and works alongside any cloud or local model (ChatGPT, Claude, Gemini, Ollama) via copy/paste.
 
 *Nurture your garden (personal). Tend your grove (team). Steward the forest (public) — on Common Ground.*
 
