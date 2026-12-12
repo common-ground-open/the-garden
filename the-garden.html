@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-D0V29YmfjKYxo65OM35ymEZ05fNOtKfik5GLsLm5xKI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-j0MSpKpyKmdVzgPQ8rHIpgggpCRMjVaOxw9haQdX7f4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The Garden · Ring 0</title>
 <script>(function(){try{var t=localStorage.getItem('garden.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('garden.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
@@ -585,6 +585,20 @@ const SAMPLE_BOARDS = [
       rationale: 'I want an AI to help draft a clear appeal letter without ever pasting my Member ID 000-12-3456 or clinic email into a chatbot.'
     } }
 ];
+async function rasterize(src, w, h, scale) {
+  const img = await loadImg(src);
+  const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  return { src: c.toDataURL('image/png'), w: c.width, h: c.height };
+}
+async function addBoard(src, name) {
+  const img = await loadImg(src);
+  const w = img.naturalWidth || 960, h = img.naturalHeight || 600;
+  const s = Math.min(1, 3200 / Math.max(w, h));
+  const r = await rasterize(src, w, h, s); // re-encode → drops EXIF/metadata from source files
+  const b = { id: uid('b'), name, src: r.src, w: r.w, h: r.h, added: nowISO() };
+  S.boards.push(b); S.activeBoard = b.id; UI.view = 'board'; save(); return b;
+}
 async function ensureSampleBoard(sb) {
   const have = S.boards.find(b => b.name === sb.name);
   if (have) return have;
