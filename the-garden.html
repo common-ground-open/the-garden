@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-j0MSpKpyKmdVzgPQ8rHIpgggpCRMjVaOxw9haQdX7f4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-TMQUmrF+j3jfqcT0jHm63mhMx96Ua8RVMD4TjC9qQyQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The Garden · Ring 0</title>
 <script>(function(){try{var t=localStorage.getItem('garden.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('garden.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
@@ -256,6 +256,8 @@ details>summary{cursor:pointer;font-size:.875rem;color:var(--text);margin:.3rem 
 .sc-card strong{font-size:.9rem}
 .sc-card .tiny{line-height:1.35}
 .tour-note{font-size:.8125rem;color:var(--muted);margin:.55rem 0 0;line-height:1.4}
+.ai-btn{border-color:var(--sage);background:var(--sage-soft)}
+.ai-btn .badge{margin-left:.15rem}
 
 @media (max-width:1000px){
   body{overflow:auto}
@@ -276,14 +278,7 @@ details>summary{cursor:pointer;font-size:.875rem;color:var(--text);margin:.3rem 
       <div><div class="brand-name">The Garden <span class="muted">· Ring 0</span></div><div class="brand-sub">I tend my garden</div></div>
     </div>
     <div class="spacer"></div>
-    <label class="compute" title="Compute mode is local metadata only. This file never makes a network request.">
-      <span class="tiny muted">Compute</span>
-      <select id="computeSel" aria-label="Compute mode (metadata only, no outbound calls)">
-        <option value="off">AI: Off (Default)</option>
-        <option value="loopback">AI: Local Loopback</option>
-        <option value="cloud">AI: Cloud ZDR Policy</option>
-      </select>
-    </label>
+    <button class="btn ai-btn" id="aiBtn" aria-haspopup="dialog" title="How to pair this offline file with ChatGPT, Claude, Gemini, or local Ollama"><span>Use with Any AI</span><span class="badge ok" id="aiModePill">Air-Gapped</span></button>
     <div class="scale" role="group" aria-label="Text size">
       <button class="btn iconbtn" id="scaleDown" aria-label="Smaller text">A−</button>
       <input type="range" id="scaleRange" min="85" max="150" step="5" value="100" aria-label="Text size percent">
@@ -300,6 +295,7 @@ details>summary{cursor:pointer;font-size:.875rem;color:var(--text);margin:.3rem 
 </div>
 <div id="gateRoot"></div>
 <div id="helpRoot"></div>
+<div id="aiRoot"></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fileBackup" accept="application/json,.json" hidden>
@@ -1326,7 +1322,12 @@ function render() {
   if (UI.room === 'outbox') verifyVisibleSigs();
 }
 function renderTop() {
-  const sel = $('#computeSel'); sel.value = S.compute; sel.className = S.compute === 'cloud' ? 'cloud' : '';
+  const pill = $('#aiModePill');
+  if (pill) {
+    const label = { off: 'Air-Gapped', loopback: 'Local LLM', cloud: 'Cloud ZDR' }[S.compute] || 'Air-Gapped';
+    pill.textContent = label;
+    pill.className = 'badge ' + (S.compute === 'cloud' ? 'warn' : 'ok');
+  }
   const dark = document.documentElement.dataset.theme !== 'light';
   const tb = $('#themeBtn'); tb.textContent = dark ? 'Paper Light' : 'Obsidian'; tb.setAttribute('aria-pressed', String(!dark)); tb.setAttribute('aria-label', dark ? 'Switch to Paper Light theme' : 'Switch to Obsidian Charcoal theme');
   const gb = $('#tourBtn'); if (gb) gb.setAttribute('aria-pressed', String(!S.tourDismissed));
@@ -1555,6 +1556,32 @@ function toggleHelp(open) {
   root.innerHTML = `<div class="scrim" data-act="help-close"><div class="gate help" role="dialog" aria-modal="true" aria-labelledby="helpT" tabindex="-1" id="helpBox"><div class="gate-h"><h2 id="helpT">Keyboard</h2></div><div class="gate-b"><table><colgroup><col style="width:8rem"><col></colgroup><tbody>${rows.map(r => `<tr><td><kbd>${r[0]}</kbd></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div><div class="gate-f"><span class="spacer"></span><button class="btn" data-act="help-close">Close <kbd>Esc</kbd></button></div></div></div>`;
   $('#helpBox').focus();
 }
+function toggleAiModal(open) {
+  const root = $('#aiRoot'); if (!open) { root.innerHTML = ''; return; }
+  const hasPkt = S.outbox.length > 0;
+  const latest = hasPkt ? S.outbox[S.outbox.length - 1].packet : null;
+  const modes = [
+    ['off', 'Air-Gapped (Default)', 'Manual copy/paste only. Cleanest default when you are still deciding whether to use an AI.'],
+    ['loopback', 'Local LLM (Ollama / llama.cpp)', 'Tags exported prompts for a model running on your own machine. Still zero outbound calls from this file.'],
+    ['cloud', 'Cloud LLM (ChatGPT / Claude / Gemini)', 'Tags prompts as Cloud ZDR and adds a reminder at the Consent Gate to verify zero-data-retention terms before pasting.']
+  ];
+  root.innerHTML = `<div class="scrim" data-act="ai-close"><div class="gate" role="dialog" aria-modal="true" aria-labelledby="aiModalT" tabindex="-1" id="aiBox">
+    <div class="gate-h"><span class="mark" aria-hidden="true">⇄</span><div><div class="eyebrow" style="margin:0">Offline Air-Gap · Zero API Keys</div><h2 id="aiModalT">Use The Garden with Any AI</h2><p class="small muted">Works alongside ChatGPT, Claude, Gemini, or local Ollama — without handing any model your raw files or signing key.</p></div></div>
+    <div class="gate-b">
+      <div class="note"><strong>Why there is no API key box here:</strong> This file locks <span class="mono">connect-src 'none'</span> in your browser's Content-Security-Policy. It is physically incapable of making network requests, so unredacted screenshots and your Ed25519 key can never leak.</div>
+      <div class="step"><span class="n">1</span><h3>Tag where you plan to paste</h3><span class="tiny muted">Metadata stamped in <span class="mono">gp-render-v1</span> headers</span></div>
+      <div class="radio-row" role="radiogroup" aria-label="Target AI mode">${modes.map(([v, l, h]) => `<label><input type="radio" name="aimode" data-act="compute" value="${v}" ${S.compute === v ? 'checked' : ''}><span><strong>${esc(l)}</strong><br><span class="small muted">${esc(h)}</span></span></label>`).join('')}</div>
+      <div class="step"><span class="n">2</span><h3>Copy a clean prompt for your AI</h3></div>
+      <p class="small muted">${hasPkt ? `Latest signed packet: <span class="mono">seq ${latest.chain.seq}</span> (${esc(shortId(latest.id))}). Withheld fields stay <span class="mono">[withheld]</span>.` : 'Sign a decision in Room 2 first so your Outbox has a clean, redacted packet ready to copy.'}</p>
+      <div class="row" style="margin-top:.5rem">${hasPkt ? `<button class="btn primary" data-act="ai-copy-latest">Copy latest packet as gp-render-v1…</button>` : `<button class="btn primary" data-act="ai-go-dec">Open Decisions &amp; sign a sample →</button>`}</div>
+      <div class="step"><span class="n">3</span><h3>Paste the AI's reply back to catch hallucinations</h3></div>
+      <p class="small muted">Paste your LLM's answer into the Outbox Citation Checker to mechanically verify every <span class="mono">gp1:sha256:…</span> packet ID it cites.</p>
+      <div class="row" style="margin-top:.5rem"><button class="btn" data-act="ai-go-cite">Open Citation Checker</button>${hasPkt ? `<button class="btn" data-act="ai-sample-reply">Try sample AI reply (1 fake ID)</button>` : ''}</div>
+    </div>
+    <div class="gate-f"><span class="gate-hint">Confirm zero network traffic anytime in DevTools → Network</span><span class="gate-btns"><button class="btn" data-act="ai-close">Close <kbd>Esc</kbd></button></span></div>
+  </div></div>`;
+  $('#aiBox').focus();
+}
 
 /* ===================== events ===================== */
 const ACT = {
@@ -1624,7 +1651,30 @@ const ACT = {
   'dl-bundle': () => download(`grove-disclosure-seq${UI.bundle.packet.chain.seq}.json`, JSON.stringify(UI.bundle, null, 2) + '\n'),
   'verify-bundle': async () => { UI.verifyPaste = $('#verifyPaste').value; let b; try { b = JSON.parse(UI.verifyPaste); } catch { UI.verifyResult = { ok: false, checks: [{ label: 'bundle is valid JSON', ok: false }], revealed: [] }; render(); return; } UI.verifyResult = await verifyBundle(b); render(); },
   backup: () => exportBackup(), restore: () => $('#fileBackup').click(), reset: () => startReset(),
-  'help-close': (el, e) => { if (el.classList.contains('scrim') && e.target !== el) return; toggleHelp(false); }
+  'help-close': (el, e) => { if (el.classList.contains('scrim') && e.target !== el) return; toggleHelp(false); },
+  'ai-close': (el, e) => { if (el.classList.contains('scrim') && e.target !== el) return; toggleAiModal(false); },
+  'ai-copy-latest': () => {
+    toggleAiModal(false);
+    if (!S.outbox.length) { toast('Sign a decision into the Outbox first.', 'warn'); return; }
+    const latest = S.outbox[S.outbox.length - 1].packet.id;
+    UI.room = 'outbox'; UI.picked.add(latest); UI.selPacket = latest; render(); copyRender();
+  },
+  'ai-go-dec': () => {
+    toggleAiModal(false);
+    if (!S.decisions.length) { newDecision(true); return; }
+    UI.room = 'decisions'; if (!UI.selDec) UI.selDec = S.decisions[S.decisions.length - 1].id; render();
+  },
+  'ai-go-cite': () => {
+    toggleAiModal(false);
+    UI.room = 'outbox'; render();
+    setTimeout(() => $('#aiReply') && $('#aiReply').scrollIntoView({ behavior: 'smooth', block: 'center' }), 40);
+  },
+  'ai-sample-reply': () => {
+    toggleAiModal(false);
+    UI.room = 'outbox';
+    ACT['sample-ai-reply']();
+    setTimeout(() => $('#aiReply') && $('#aiReply').scrollIntoView({ behavior: 'smooth', block: 'center' }), 40);
+  }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; if (el.tagName === 'INPUT' && el.type === 'checkbox' && e.type === 'click') { /* handled by change */ } const f = ACT[el.dataset.act]; if (f && !(el.tagName === 'INPUT')) f(el, e); });
 document.addEventListener('change', e => { const el = e.target; if (el.matches('input[data-act]')) { if (el.dataset.act === 'link-pin') { const d = decById(UI.selDec); if (!d) return; el.checked ? d.pins.push(el.dataset.id) : d.pins = d.pins.filter(x => x !== el.dataset.id); save(); renderRail(); insp().innerHTML = inspDecisions(); return; } const f = ACT[el.dataset.act]; if (f) f(el, e); } });
@@ -1640,8 +1690,7 @@ function setMode(m) {
   else UI.mode = 'interact';
   UI.drag = null; render();
 }
-function setCompute(v) { if (!COMPUTE_LABEL[v]) return; S.compute = v; save({ quiet: true }); render(); if (v !== 'off') toast('Compute mode is metadata only. This file still makes zero outbound calls.'); }
-$('#computeSel').addEventListener('change', e => setCompute(e.target.value));
+function setCompute(v) { if (!COMPUTE_LABEL[v]) return; S.compute = v; save({ quiet: true }); render(); if ($('#aiRoot') && $('#aiRoot').innerHTML) toggleAiModal(true); if (v !== 'off') toast('Target AI mode updated (metadata only — this file still makes zero outbound calls).'); }
 document.addEventListener('keydown', e => {
   if (Gate.cur) {
     if (e.key === 'Escape') { e.preventDefault(); Gate.abort(); }
@@ -1649,6 +1698,7 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'Tab') { const f = $$('#gateBox button:not([disabled]), #gateBox input, #gateBox summary'); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
     return;
   }
+  if ($('#aiRoot').innerHTML) { if (e.key === 'Escape') { e.preventDefault(); toggleAiModal(false); } return; }
   if ($('#helpRoot').innerHTML) { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); toggleHelp(false); } return; }
   const t = e.target, typing = t && (t.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(t.type) || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   if (typing) { if (e.key === 'Escape') { e.preventDefault(); t.blur(); main().focus({ preventScroll: true }); } return; }
@@ -1683,6 +1733,7 @@ $('#themeBtn').addEventListener('click', () => setTheme(document.documentElement
 $('#scaleRange').addEventListener('input', e => setScale(+e.target.value));
 $('#scaleDown').addEventListener('click', () => setScale(+$('#scaleRange').value - 5));
 $('#scaleUp').addEventListener('click', () => setScale(+$('#scaleRange').value + 5));
+$('#aiBtn').addEventListener('click', () => toggleAiModal(true));
 $('#tourBtn').addEventListener('click', () => { S.tourDismissed = !S.tourDismissed; save({ quiet: true }); render(); });
 $('#helpBtn').addEventListener('click', () => toggleHelp(true));
 
