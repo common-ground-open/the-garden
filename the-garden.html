@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-TMQUmrF+j3jfqcT0jHm63mhMx96Ua8RVMD4TjC9qQyQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-+ZBIFabp5dNf8/bDo8DY4it7BudDQXVzddl/SrLJ2z8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The Garden · Ring 0</title>
 <script>(function(){try{var t=localStorage.getItem('garden.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('garden.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
@@ -31,12 +31,12 @@ html{scrollbar-gutter:stable;height:100%;background:var(--canvas);color:var(--te
   -webkit-text-size-adjust:100%}
 body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:var(--text)}
 h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
-h1{font-size:1.45rem}
+h1{font-size:1.35rem}
 h2{font-size:1.05rem}
 p{margin:.25rem 0 0}
 code,pre,kbd,.mono{font-family:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
 .muted{color:var(--muted)}
-.tiny{font-size:.8125rem}
+.tiny{font-size:.875rem}
 .small{font-size:.875rem}
 .row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .spacer{flex:1}
@@ -47,7 +47,7 @@ code,pre,kbd,.mono{font-family:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Cons
 /* ---------- shell ---------- */
 .app{display:grid;height:100vh;grid-template-rows:auto minmax(0,1fr);
   grid-template-columns:clamp(200px,15.5rem,24vw) minmax(0,1fr) clamp(280px,23rem,32vw)}
-.top{grid-column:1/-1;display:flex;align-items:center;gap:.75rem;padding:.55rem 1rem;background:var(--rail);border-bottom:1px solid var(--border);min-height:3.4rem}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:.6rem .75rem;flex-wrap:wrap;padding:.55rem 1rem;background:var(--rail);border-bottom:1px solid var(--border);min-height:3.4rem}
 .brand{display:flex;align-items:center;gap:.6rem;min-width:0}
 .mark{display:grid;place-items:center;width:2rem;height:2rem;border-radius:9px;background:var(--sage-soft);border:1px solid var(--border-strong);color:var(--sage);font-size:1.1rem}
 .brand-name{font-weight:700;letter-spacing:-.01em}
@@ -231,40 +231,50 @@ details>summary{cursor:pointer;font-size:.875rem;color:var(--text);margin:.3rem 
 .gate-err{color:var(--danger);font-size:.875rem}
 
 /* toasts + help */
-.toasts{position:fixed;right:1rem;bottom:1rem;display:grid;gap:.4rem;z-index:40;pointer-events:none;width:min(22rem,calc(100vw - 2rem))}
-.toast{font-size:.875rem!important;background:var(--raise);color:var(--text);border:1px solid var(--border-strong);border-left:3px solid var(--sage);border-radius:10px;padding:.55rem .9rem;font-size:.9rem;box-shadow:var(--shadow);max-width:36rem}
+.toasts{position:fixed;right:1rem;top:4.1rem;display:grid;gap:.4rem;z-index:45;pointer-events:none;width:min(24rem,calc(100vw - 2rem))}
+.toast{display:flex;align-items:center;gap:.6rem;font-size:.875rem;background:var(--raise);color:var(--text);border:1px solid var(--border-strong);border-left:3px solid var(--sage);border-radius:10px;padding:.55rem .85rem;box-shadow:var(--shadow);max-width:36rem;pointer-events:auto}
+.toast .toast-msg{flex:1;min-width:0}
+.toast .btn{padding:.25rem .6rem;font-size:.8125rem}
 .toast.warn{border-left-color:var(--amber)}
 .toast.bad{border-left-color:var(--danger)}
 .help{width:min(38rem,94vw)}
 .help table td{white-space:normal}
 
-/* guided tour + starter scenarios */
-.tour{background:var(--card);border:1px solid var(--border-strong);border-left:3px solid var(--sage);border-radius:14px;padding:.8rem 1rem;margin-bottom:1rem}
-.tour-h{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-bottom:.55rem}
-.tour-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.5rem}
-.tstep{display:grid;grid-template-columns:1.55rem minmax(0,1fr);gap:.5rem;align-items:start;text-align:left;font:inherit;color:var(--text);
-  background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:.55rem .65rem;cursor:pointer}
+/* guided tour + starter scenarios + link-btn + rail details */
+.tour{display:flex;align-items:center;gap:.45rem .6rem;flex-wrap:wrap;background:var(--card);border:1px solid var(--border-strong);border-left:3px solid var(--sage);border-radius:12px;padding:.5rem .75rem;margin-bottom:.9rem}
+.tstep{display:inline-flex;align-items:center;gap:.35rem;font:inherit;font-size:.875rem;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:.24rem .6rem;cursor:pointer;white-space:nowrap}
 .tstep:hover{border-color:var(--sage)}
 .tstep.done{border-color:var(--sage);background:var(--sage-soft)}
-.tstep .tn{display:grid;place-items:center;width:1.45rem;height:1.45rem;border-radius:50%;border:1px solid var(--border-strong);font-size:.8125rem;font-weight:700;background:var(--card);color:var(--text)}
+.tstep .tn{display:inline-grid;place-items:center;width:1.15rem;height:1.15rem;border-radius:50%;border:1px solid var(--border-strong);font-size:.75rem;font-weight:700;background:var(--card);color:var(--text)}
 .tstep.done .tn{background:var(--sage);color:var(--on-accent);border-color:transparent}
-.tstep strong{display:block;font-size:.875rem;line-height:1.25}
-.tstep span.sub{display:block;font-size:.8125rem;color:var(--muted);margin-top:.15rem;line-height:1.35}
 .scenarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr));gap:.6rem;margin-top:.9rem;text-align:left}
 .sc-card{display:grid;gap:.3rem;align-content:start;text-align:left;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border-strong);border-radius:12px;padding:.7rem .8rem;cursor:pointer}
 .sc-card:hover{border-color:var(--sage);background:var(--sage-soft)}
-.sc-card strong{font-size:.9rem}
+.sc-card strong{font-size:.9375rem}
 .sc-card .tiny{line-height:1.35}
-.tour-note{font-size:.8125rem;color:var(--muted);margin:.55rem 0 0;line-height:1.4}
 .ai-btn{border-color:var(--sage);background:var(--sage-soft)}
 .ai-btn .badge{margin-left:.15rem}
+.link-btn{font:inherit;color:var(--text);background:transparent;border:0;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:2px}
+.link-btn:hover{color:var(--sage);text-decoration-color:var(--sage)}
+.rail-util{margin-top:.45rem;padding-top:.45rem;border-top:1px solid var(--border)}
+details.rail-sec>summary{list-style:none;display:flex;align-items:center;gap:.45rem;cursor:pointer;font-size:.875rem;font-weight:650;color:var(--text);margin:0}
+details.rail-sec>summary::-webkit-details-marker{display:none}
+details.rail-sec>summary::after{content:'▸';margin-left:auto;color:var(--muted);font-size:.8125rem}
+details.rail-sec[open]>summary::after{content:'▾'}
+details.rail-sec .rail-body{margin-top:.55rem}
 
 @media (max-width:1000px){
   body{overflow:auto}
   .app{display:block;height:auto}
   .rail,.main,.insp{overflow:visible;border:0}
+  .rail{border-bottom:1px solid var(--border);padding:.6rem .75rem}
+  .rooms{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem}
+  .room{width:auto;flex:1 1 8.5rem;padding:.45rem .6rem}
+  .room-sub{display:none}
+  .rail-util{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:0;padding-top:.35rem}
+  .rail-sec{margin-top:.5rem;padding-top:.5rem}
   .two{grid-template-columns:1fr}
-  .top{flex-wrap:wrap}
+  .toasts{top:auto;bottom:1rem}
 }
 @media (prefers-reduced-motion:no-preference){.btn,.room,.pin-item{transition:border-color .12s,background-color .12s}}
 
@@ -278,7 +288,7 @@ details>summary{cursor:pointer;font-size:.875rem;color:var(--text);margin:.3rem 
       <div><div class="brand-name">The Garden <span class="muted">· Ring 0</span></div><div class="brand-sub">I tend my garden</div></div>
     </div>
     <div class="spacer"></div>
-    <button class="btn ai-btn" id="aiBtn" aria-haspopup="dialog" title="How to pair this offline file with ChatGPT, Claude, Gemini, or local Ollama"><span>Use with Any AI</span><span class="badge ok" id="aiModePill">Air-Gapped</span></button>
+    <button class="btn ai-btn" id="aiBtn" aria-haspopup="dialog" title="How to pair this offline file with ChatGPT, Claude, Gemini, or local Ollama"><span>Use with Any AI</span><span class="badge ok" id="aiModePill">Offline · Zero Network</span></button>
     <div class="scale" role="group" aria-label="Text size">
       <button class="btn iconbtn" id="scaleDown" aria-label="Smaller text">A−</button>
       <input type="range" id="scaleRange" min="85" max="150" step="5" value="100" aria-label="Text size percent">
@@ -459,11 +469,11 @@ const DB = {
 };
 
 /* ===================== state ===================== */
-const fresh = () => ({ v: 1, boards: [], activeBoard: null, pins: [], decisions: [], outbox: [], ledger: [], key: null, compute: 'off', nextPin: 1, nextDec: 1, lastBackupAt: null, lastChangeAt: null, tourDismissed: false, created: nowISO() });
+const fresh = () => ({ v: 1, boards: [], activeBoard: null, pins: [], decisions: [], outbox: [], ledger: [], key: null, compute: 'off', nextPin: 1, nextDec: 1, lastBackupAt: null, lastChangeAt: null, tourDismissed: false, tourDone: { cite: false, exported: false }, created: nowISO() });
 let S = fresh();
 const UI = { room: 'pinboard', mode: 'interact', view: 'board', selPin: null, selDec: null, selPacket: null, picked: new Set(), drag: null,
   lastRender: '', lastRenderIds: [], cite: null, aiReply: '', bundle: null, bundleVerify: null, verifyPaste: '', verifyResult: null,
-  sigCache: new Map(), chain: null, discloseFields: new Set(), recipient: '', boot: null, storage: 'IndexedDB', tourVerified: false };
+  sigCache: new Map(), chain: null, discloseFields: new Set(), recipient: '', boot: null, storage: 'IndexedDB', undo: null, modalRet: null };
 let saveTimer = null;
 function save(opts = {}) {
   if (!opts.quiet) S.lastChangeAt = nowISO();
@@ -947,6 +957,7 @@ const Gate = {
       await g.spec.approve(g.draft, g.ctx);
       S.ledger.push({ t: nowISO(), action: g.spec.action, approved: true, ms }); S.ledger = S.ledger.slice(-200);
       this.cur = null; this.unpaint(); save({ quiet: g.spec.action === 'render' }); render();
+      try { g.ret && g.ret.isConnected && g.ret.focus(); } catch { }
     } catch (e) { g.busy = false; g.error = e.message; this.paint(); }
   },
   abort() {
@@ -992,11 +1003,14 @@ const Gate = {
         <span class="gate-btns"><button class="btn" data-gact="abort">Abort <kbd>Esc</kbd></button>
         <button class="btn primary" id="gateApprove" data-gact="approve" ${can ? '' : 'disabled aria-disabled="true"'}>${g.busy ? 'Checking…' : 'Approve'} <kbd>Enter</kbd></button></span></div>
     </div></div>`;
-    const root = $('#gateRoot'); const prevFocus = document.activeElement && document.activeElement.id;
+    const root = $('#gateRoot'); const ae = document.activeElement;
+    const prevFocus = ae && ae.id;
+    const prevGateKey = ae && ae.dataset && ae.dataset.gact === 'field' ? ae.dataset.key : null;
     const keepConfirm = $('#gateConfirm'); const cv = keepConfirm ? keepConfirm.value : null; const sel = keepConfirm ? keepConfirm.selectionStart : 0;
     root.innerHTML = html; document.body.style.overflow = 'hidden';
     if (first) $('#gateBox').focus();
     else if (prevFocus === 'gateConfirm' && $('#gateConfirm')) { const c = $('#gateConfirm'); c.value = cv; c.focus(); c.setSelectionRange(sel, sel); }
+    else if (prevGateKey && $(`#gateBox [data-gact="field"][data-key="${prevGateKey}"]`)) $(`#gateBox [data-gact="field"][data-key="${prevGateKey}"]`).focus();
     else if (!root.contains(document.activeElement)) $('#gateBox').focus();
   }
 };
@@ -1289,45 +1303,73 @@ function choose(k) {
 
 /* ===================== rendering ===================== */
 const ROOMS = [
-  { id: 'pinboard', name: 'Pinboard', sub: 'Capture & burn-in' }, { id: 'decisions', name: 'Decisions', sub: 'a / b / c' },
-  { id: 'gate', name: 'Consent Gate', sub: 'Guards → effects' }, { id: 'outbox', name: 'Outbox', sub: 'Sign · disclose · render' }];
+  { id: 'pinboard', name: 'Pinboard', sub: 'Capture & redact' },
+  { id: 'decisions', name: 'Decisions', sub: 'a / b / c' },
+  { id: 'outbox', name: 'Outbox', sub: 'Sign · prompt · verify' }
+];
+const PROMPT_MODES = [
+  ['off', 'Manual / Offline (Default)', 'Cleanest default — copy prompts yourself whenever you want AI help.'],
+  ['loopback', 'Local LLM (Ollama / llama.cpp)', 'Tags exported prompts for a model on this machine. Still zero outbound calls.'],
+  ['cloud', 'Cloud LLM (ChatGPT / Claude / Gemini)', 'Tags prompts as Cloud ZDR and adds a reminder at the Consent Gate before you copy.']
+];
 const main = () => $('#main'), insp = () => $('#insp');
 let keyInfo = { fp: '', created: '' };
 async function refreshKeyInfo() { if (S.key) keyInfo = { fp: await fingerprint(S.key.pub), created: S.key.created }; render(); }
+function tourDoneObj() { if (!S.tourDone || typeof S.tourDone !== 'object') S.tourDone = { cite: false, exported: false }; return S.tourDone; }
 function tourBanner() {
   if (S.tourDismissed) return '';
+  const td = tourDoneObj();
   const s1 = S.pins.some(pinFresh);
   const s2 = S.outbox.length > 0;
-  const s3 = !!(UI.cite && UI.cite.total > 0);
-  const s4 = !!(UI.tourVerified || (UI.chain && UI.chain.ok) || UI.bundle);
+  const s3 = !!(td.cite || (UI.cite && UI.cite.total > 0));
+  const s4 = !!(td.exported || (UI.chain && UI.chain.ok) || UI.bundle);
   const doneCount = [s1, s2, s3, s4].filter(Boolean).length;
   const steps = [
-    { k: '1', done: s1, title: 'Redact & burn a pin', sub: 'Load a scenario, press P to capture, R to black out, then Burn Export Render.' },
-    { k: '2', done: s2, title: 'Sign at Export Gate', sub: 'Pick a / b / c in Decisions, watch secret-lint catch stray emails, and sign.' },
-    { k: '3', done: s3, title: 'Use any LLM & check IDs', sub: 'Copy clean prompt into your own AI (or try the sample reply) to catch fake IDs.' },
-    { k: '4', done: s4, title: 'Download or verify chain', sub: 'Save a signed RFC-0001 packet (.json) or disclose one withheld field.' }
+    { k: '1', done: s1, title: 'Redact pin', tip: 'Load a scenario, press P to pin, R to redact, then Save Redacted PNG.' },
+    { k: '2', done: s2, title: 'Sign decision', tip: 'Pick a / b / c in Decisions and pass the Export Gate.' },
+    { k: '3', done: s3, title: 'Check AI reply', tip: 'Copy clean prompt into any LLM or test the sample AI reply in Outbox.' },
+    { k: '4', done: s4, title: 'Export packet', tip: 'Download a signed .json packet or verify your export chain.' }
   ];
-  return `<section class="tour" aria-label="60-second guided walkthrough">
-    <div class="tour-h"><span class="eyebrow" style="margin:0">60-second walkthrough</span><span class="badge ${doneCount === 4 ? 'ok' : ''}">${doneCount} / 4 complete</span><span class="spacer"></span><button class="btn ghost tiny" data-act="tour-hide">Hide guide</button></div>
-    <div class="tour-steps">${steps.map(x => `<button class="tstep ${x.done ? 'done' : ''}" data-act="tour-step" data-step="${x.k}"><span class="tn" aria-hidden="true">${x.done ? '✓' : x.k}</span><span><strong>${esc(x.title)}</strong><span class="sub">${esc(x.sub)}</span></span></button>`).join('')}</div>
-    <p class="tour-note"><strong>How this pairs with your AI:</strong> This file never makes network calls (<span class="mono">connect-src 'none'</span>). Scrub secrets here offline, copy the clean <span class="mono">gp-render-v1</span> prompt into whichever cloud or local LLM you already use, then paste its reply back in the Outbox to verify every cited packet ID.</p>
+  return `<section class="tour" aria-label="60-second walkthrough">
+    <span class="eyebrow" style="margin:0">Guide</span>
+    ${steps.map(x => `<button class="tstep ${x.done ? 'done' : ''}" data-act="tour-step" data-step="${x.k}" title="${esc(x.tip)}"><span class="tn" aria-hidden="true">${x.done ? '✓' : x.k}</span>${esc(x.title)}</button>`).join('')}
+    <span class="badge ${doneCount === 4 ? 'ok' : ''}">${doneCount}/4</span>
+    <span class="spacer"></span>
+    <button class="btn ghost tiny" data-act="tour-hide" aria-label="Hide walkthrough strip">Hide</button>
   </section>`;
 }
+function captureFocus() {
+  const ae = document.activeElement;
+  if (!ae || ae === document.body || !$('#app').contains(ae)) return null;
+  if (ae.id) return { id: ae.id };
+  const act = ae.dataset && ae.dataset.act;
+  if (!act) return null;
+  const attrs = ['id', 'room', 'mode', 'view', 'k', 'f', 'step', 'scenario'].filter(k => ae.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(ae.dataset[k])}"]`).join('');
+  return { sel: `[data-act="${CSS.escape(act)}"]${attrs}` };
+}
+function restoreFocus(ref) {
+  if (!ref || Gate.cur || $('#aiRoot').innerHTML || $('#helpRoot').innerHTML) return;
+  const el = ref.id ? document.getElementById(ref.id) : document.querySelector(ref.sel);
+  if (el && !el.disabled) el.focus({ preventScroll: true });
+}
 function render() {
+  const focusRef = captureFocus();
   renderTop(); renderRail();
   const m = main(), i = insp(), st = m.scrollTop, si = i.scrollTop;
   const rr = { pinboard: [roomPinboard, inspPinboard], decisions: [roomDecisions, inspDecisions], gate: [roomGate, inspGate], outbox: [roomOutbox, inspOutbox] }[UI.room];
   m.innerHTML = tourBanner() + rr[0](); i.innerHTML = rr[1](); m.scrollTop = st; i.scrollTop = si;
+  restoreFocus(focusRef);
   if (UI.room === 'pinboard') drawStage();
   if (UI.room === 'outbox') verifyVisibleSigs();
 }
 function renderTop() {
   const pill = $('#aiModePill');
   if (pill) {
-    const label = { off: 'Air-Gapped', loopback: 'Local LLM', cloud: 'Cloud ZDR' }[S.compute] || 'Air-Gapped';
-    pill.textContent = label;
-    pill.className = 'badge ' + (S.compute === 'cloud' ? 'warn' : 'ok');
+    pill.textContent = 'Offline · Zero Network';
+    pill.className = 'badge ok';
   }
+  const aiBtn = $('#aiBtn');
+  if (aiBtn) aiBtn.title = `Pair offline with any AI (Prompt destination tag: ${COMPUTE_LABEL[S.compute] || 'off (default)'})`;
   const dark = document.documentElement.dataset.theme !== 'light';
   const tb = $('#themeBtn'); tb.textContent = dark ? 'Paper Light' : 'Obsidian'; tb.setAttribute('aria-pressed', String(!dark)); tb.setAttribute('aria-label', dark ? 'Switch to Paper Light theme' : 'Switch to Obsidian Charcoal theme');
   const gb = $('#tourBtn'); if (gb) gb.setAttribute('aria-pressed', String(!S.tourDismissed));
@@ -1335,65 +1377,78 @@ function renderTop() {
 function renderRail() {
   const counts = { pinboard: S.pins.length, decisions: S.decisions.length, gate: S.ledger.length, outbox: S.outbox.length };
   const st = Ed.selftest || {};
+  const wide = typeof window !== 'undefined' ? window.innerWidth > 1000 : true;
+  const prevKeyOpen = $('#railKeyDetails') ? $('#railKeyDetails').open : false;
+  const prevDataOpen = $('#railDataDetails') ? $('#railDataDetails').open : wide;
   $('#rail').innerHTML = `<div class="rooms">${ROOMS.map((r, i) => `<button class="room ${UI.room === r.id ? 'on' : ''}" data-act="room" data-room="${r.id}" ${UI.room === r.id ? 'aria-current="page"' : ''}><kbd>${i + 1}</kbd><span><span class="room-name">${r.name}</span><span class="room-sub">${r.sub}</span></span><span class="count" aria-label="${counts[r.id]} items">${counts[r.id]}</span></button>`).join('')}</div>
-  <section class="rail-sec"><h3 class="eyebrow">Signing key</h3>
-    <div class="fp mono" title="SHA-256 fingerprint of your Ed25519 public key">${esc(keyInfo.fp || 'generating…')}</div>
-    <div class="row" style="margin-top:.45rem"><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">Ed25519 · ${Ed.engine === 'webcrypto' ? 'WebCrypto' : 'pure-JS'}</span><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">RFC 8032 ${st.rfc8032 ? '✓' : '✗'}</span></div>
-    <p class="tiny muted">${esc(st.crossCheck ? 'WebCrypto signatures cross-checked byte-for-byte against the pure-JS engine.' : (st.note || ''))}</p></section>
-  <section class="rail-sec"><h3 class="eyebrow">Your data</h3>
-    <button class="btn block" data-act="backup">Export Garden Backup (.json)</button>
-    <button class="btn block" data-act="restore">Restore Backup…</button>
-    <button class="btn block danger" data-act="reset">Reset local data…</button>
-    <p class="tiny muted" style="margin-top:.6rem">Stored in this browser (${esc(UI.storage)}). Last backup: ${S.lastBackupAt ? esc(timeOf(S.lastBackupAt)) : 'never'}. Zero network requests, ever.</p></section>`;
+  <div class="rail-util"><button class="room ${UI.room === 'gate' ? 'on' : ''}" data-act="room" data-room="gate" ${UI.room === 'gate' ? 'aria-current="page"' : ''} title="View Consent Gate audit history, guard catalog, and prompt tags"><span aria-hidden="true">⛩</span><span><span class="room-name">Gate Audit &amp; Guards</span><span class="room-sub">History &amp; settings</span></span><span class="count" aria-label="${counts.gate} gate records">${counts.gate}</span></button></div>
+  <details class="rail-sec" id="railKeyDetails" ${prevKeyOpen ? 'open' : ''}>
+    <summary><span>Signing key</span><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">Ed25519 ${st.rfc8032 ? '✓' : '✗'}</span></summary>
+    <div class="rail-body">
+      <div class="fp mono" title="SHA-256 fingerprint of your Ed25519 public key">${esc(keyInfo.fp || 'generating…')}</div>
+      <div class="row" style="margin-top:.45rem"><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">${Ed.engine === 'webcrypto' ? 'WebCrypto' : 'pure-JS'}</span><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">RFC 8032 ${st.rfc8032 ? '✓' : '✗'}</span></div>
+      <p class="tiny muted">${esc(st.crossCheck ? 'WebCrypto signatures cross-checked byte-for-byte against the pure-JS engine.' : (st.note || ''))}</p>
+    </div>
+  </details>
+  <details class="rail-sec" id="railDataDetails" ${prevDataOpen ? 'open' : ''}>
+    <summary><span>Your data</span><span class="tiny muted">${esc(S.lastBackupAt ? timeOf(S.lastBackupAt) : 'local')}</span></summary>
+    <div class="rail-body">
+      <button class="btn block" data-act="backup">Export Backup (.json)</button>
+      <button class="btn block" data-act="restore">Restore Backup…</button>
+      <button class="btn block danger" data-act="reset">Reset local data…</button>
+      <p class="tiny muted" style="margin-top:.5rem">Stored in ${esc(UI.storage)} only. Last backup: ${S.lastBackupAt ? esc(timeOf(S.lastBackupAt)) : 'never'}.</p>
+    </div>
+  </details>`;
 }
 
 /* ---- pinboard ---- */
 function modeHint() {
-  if (UI.mode === 'pin') return 'Pin mode — drag a rectangle on the board to capture it into the Pin drawer. Esc cancels.';
-  if (UI.mode === 'redact') return 'Redact mode — drag opaque boxes over anything sensitive. U undoes the last box. Esc or R finishes.';
-  return 'Interact — nothing is captured. P pins a region of the board · R redacts the selected pin.';
+  if (UI.mode === 'pin') return 'Drag a rectangle on the board to capture a pin. Press Esc to cancel.';
+  if (UI.mode === 'redact') return 'Drag black boxes over sensitive text. Press U to undo a box, or Esc when done.';
+  return '';
 }
 function roomPinboard() {
   const b = activeBoard(), pin = pinById(UI.selPin);
   const view = UI.view === 'pin' && pin ? 'pin' : 'board';
-  const head = `<div class="room-head"><div><h1>Pinboard</h1><p class="muted">Paste an image (<kbd>Ctrl</kbd>+<kbd>V</kbd>), drop a PNG/JPG, or load the sample boards. Default mode captures nothing.</p></div>
-    <div class="row"><button class="btn primary" data-act="load-sample">Load Sample Board</button><button class="btn" data-act="open-image">Open image…</button></div></div>`;
-  if (!S.boards.length) return head + `<div class="stage" id="dropzone"><div class="welcome" style="max-width:46rem"><h2>Pick a 60-second scenario — or drop your own image</h2><p class="muted">Each starter scenario loads a synthetic screenshot and a matching decision with a hidden email/token trap so you can test burn-in redaction, the Export Gate, and offline AI citation checks right away.</p>
+  const hasBoards = S.boards.length > 0;
+  const head = `<div class="room-head"><div><h1>Pinboard</h1><p class="muted">${hasBoards ? 'Press <kbd>P</kbd> to capture a region, <kbd>R</kbd> to black out sensitive text, then save the redacted PNG.' : 'Paste an image (<kbd>Ctrl</kbd>+<kbd>V</kbd>), drop a file, or pick a 60-second scenario below.'}</p></div>
+    ${hasBoards ? `<div class="row"><button class="btn" data-act="load-sample">Load All Samples</button><button class="btn" data-act="open-image">Open image…</button></div>` : ''}</div>`;
+  if (!hasBoards) return head + `<div class="stage" id="dropzone"><div class="welcome" style="max-width:46rem"><h2>Pick a 60-second scenario — or drop your own image</h2><p class="muted">Each starter loads a synthetic screenshot and matching decision with a hidden email/token trap so you can test burn-in redaction and the Export Gate right away.</p>
     <div class="scenarios">${SAMPLE_BOARDS.map(sb => `<button class="sc-card" data-act="load-scenario" data-scenario="${sb.id}"><span class="badge">${esc(sb.tag)}</span><strong>${esc(sb.label)}</strong><span class="tiny muted">${esc(sb.blurb)}</span></button>`).join('')}</div>
-    <div class="row"><button class="btn" data-act="load-sample">Load all 3 sample boards</button><button class="btn" data-act="open-image">Open your own image…</button></div>
-    <p class="tiny muted" style="margin-top:.85rem">All sample data is synthetic (example.invalid, TEST-NET IPs, fictional IDs). Nothing leaves your browser.</p></div></div>`;
+    <div class="row"><button class="btn" data-act="open-image">Open your own image…</button></div>
+    <p class="tiny muted" style="margin-top:.75rem">All sample data is synthetic (example.invalid, TEST-NET IPs). Nothing leaves your browser.</p></div></div>`;
   const tabs = `<div class="tabs" role="tablist" aria-label="Boards">${S.boards.map(x => `<button class="tab" role="tab" data-act="board" data-id="${x.id}" aria-selected="${x.id === S.activeBoard}" title="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div>`;
   const tools = `<div class="toolbar"><div class="seg" role="group" aria-label="Mode">
       <button data-act="mode" data-mode="interact" aria-pressed="${UI.mode === 'interact'}">Interact</button>
       <button data-act="mode" data-mode="pin" aria-pressed="${UI.mode === 'pin'}">Pin <kbd>P</kbd></button>
-      <button data-act="mode" data-mode="redact" aria-pressed="${UI.mode === 'redact'}" ${pin ? '' : 'disabled'}>Redact <kbd>R</kbd></button></div>
-    <div class="seg" role="group" aria-label="View"><button data-act="view" data-view="board" aria-pressed="${view === 'board'}">Board</button><button data-act="view" data-view="pin" aria-pressed="${view === 'pin'}" ${pin ? '' : 'disabled'}>${pin ? 'Pin ' + pin.n : 'Pin'}</button></div>
-    <span class="mode-pill ${UI.mode}" aria-live="polite">${UI.mode === 'interact' ? 'Interact · zero capture' : UI.mode === 'pin' ? 'Pin capture armed' : 'Redaction armed'}</span></div>`;
+      <button data-act="mode" data-mode="redact" aria-pressed="${UI.mode === 'redact'}" ${pin ? '' : 'disabled title="Capture a pin first (press P and drag on the board)"'}>Redact <kbd>R</kbd></button></div>
+    <div class="seg" role="group" aria-label="View"><button data-act="view" data-view="board" aria-pressed="${view === 'board'}">Board</button><button data-act="view" data-view="pin" aria-pressed="${view === 'pin'}" ${pin ? '' : 'disabled title="Capture or select a pin first"'}>${pin ? 'Pin ' + pin.n : 'Pin'}</button></div></div>`;
   let below = '';
   if (view === 'pin' && pin) {
     const fresh = pinFresh(pin), bu = pin.burned;
     let report = '';
-    if (bu && bu.rev === pin.rev) report = `<div class="report ${bu.ok ? '' : 'bad'}" role="status"><strong>${bu.ok ? '✓ Burned in and pixel-verified' : '✗ Pixel guard failed — not exportable'}</strong><ul class="small">
+    if (bu && bu.rev === pin.rev) report = `<div class="report ${bu.ok ? '' : 'bad'}" role="status"><strong>${bu.ok ? '✓ Redacted PNG saved &amp; verified' : '✗ Pixel verification failed — not exportable'}</strong>
+      <p class="small">Redacted areas are overwritten with solid black pixels and source image metadata is stripped. Safe to link to a decision.</p>
+      <details style="margin-top:.45rem"><summary>Technical pixel &amp; metadata proof</summary><ul class="small">
       <li>${bu.rects.length} redaction box(es) rasterized onto a fresh offscreen canvas (${bu.w}×${bu.h}).</li>
-      <li>${fmtN(bu.canvasGuard.checked)} pixels read back with getImageData — ${bu.canvasGuard.ok ? 'every one exactly rgba(0,0,0,255)' : bu.canvasGuard.bad + ' differ'}.</li>
+      <li>${fmtN(bu.canvasGuard.checked)} pixels read back via getImageData — ${bu.canvasGuard.ok ? 'every one exactly rgba(0,0,0,255)' : bu.canvasGuard.bad + ' differ'}.</li>
       <li>Exported PNG decoded again and re-checked: ${fmtN(bu.decodedGuard.checked - bu.decodedGuard.bad)} / ${fmtN(bu.decodedGuard.checked)} uniform.</li>
       <li>PNG chunks kept: ${esc(bu.keptChunks.join(', '))} · stripped: ${esc(bu.removedChunks.join(', ') || 'none present')} · ${fmtN(bu.bytes)} bytes.</li>
-      <li>Export hash <span class="mono">sha256:${esc(bu.sha256.slice(0, 16))}…</span> covers the burned render only. The unredacted original is never hashed into any packet.</li></ul>
-      <img src="${bu.png}" alt="Burned-in render of pin ${pin.n}"></div>`;
-    else if (bu) report = `<div class="report stale" role="status"><strong>Redaction boxes changed since the last burn.</strong> Burn again before this pin can leave.</div>`;
-    below = `<div class="card" style="margin-top:1rem"><div class="row"><h2>Pin ${pin.n}</h2><span class="muted small">${pin.w}×${pin.h} · from ${esc(pin.boardName)} · ${pin.redactions.length} box(es)</span><span class="badge ${fresh ? 'ok' : 'warn'}">${fresh ? 'Burned ✓' : 'Needs burn'}</span></div>
-      <div class="row" style="margin-top:.7rem"><button class="btn" data-act="undo-box" ${pin.redactions.length ? '' : 'disabled'}>Undo box <kbd>U</kbd></button><button class="btn" data-act="clear-boxes" ${pin.redactions.length ? '' : 'disabled'}>Clear boxes</button>
-      <button class="btn primary" data-act="burn">Burn Export Render</button><span class="spacer"></span><button class="btn danger" data-act="del-pin">Delete pin</button></div>${report}</div>`;
+      <li>Render hash <span class="mono">sha256:${esc(bu.sha256.slice(0, 16))}…</span> covers the redacted render only.</li></ul></details>
+      <img src="${bu.png}" alt="Redacted render of pin ${pin.n}"></div>`;
+    else if (bu) report = `<div class="report stale" role="status"><strong>Redaction boxes changed since last save.</strong> Click <strong>Save Redacted PNG</strong> again before exporting.</div>`;
+    below = `<div class="card" style="margin-top:1rem"><div class="row"><h2>Pin ${pin.n}</h2><span class="muted small">${pin.w}×${pin.h} · ${pin.redactions.length} box(es)</span><span class="badge ${fresh ? 'ok' : 'warn'}">${fresh ? 'Redacted ✓' : 'Needs save'}</span></div>
+      <div class="row" style="margin-top:.7rem"><button class="btn" data-act="undo-box" ${pin.redactions.length ? '' : 'disabled title="Draw a redaction box first"'}>Undo box <kbd>U</kbd></button><button class="btn" data-act="clear-boxes" ${pin.redactions.length ? '' : 'disabled title="No redaction boxes to clear"'}>Clear boxes</button>
+      <button class="btn primary" data-act="burn">Save Redacted PNG</button><span class="spacer"></span><button class="btn danger" data-act="del-pin">Delete pin</button></div>${report}</div>`;
   }
-  return head + tabs + tools + `<div class="stage m-${UI.mode}" id="dropzone"><canvas id="stage" aria-label="${view === 'pin' ? 'Pin ' + pin.n + ' editor' : 'Board: ' + esc(b ? b.name : '')}" role="img"></canvas></div><p class="hint">${modeHint()}</p>` + below;
+  const hint = modeHint();
+  return head + tabs + tools + `<div class="stage m-${UI.mode}" id="dropzone"><canvas id="stage" aria-label="${view === 'pin' ? 'Pin ' + pin.n + ' editor' : 'Board: ' + esc(b ? b.name : '')}" role="img"></canvas></div>${hint ? `<p class="hint" aria-live="polite">${hint}</p>` : ''}` + below;
 }
 function inspPinboard() {
   const pins = [...S.pins].reverse();
   return `<section><div class="insp-h"><h2>Pin drawer</h2><span class="badge">${S.pins.length}</span></div>
-  ${pins.length ? pins.map(p => `<button class="pin-item ${p.id === UI.selPin ? 'on' : ''}" data-act="sel-pin" data-id="${p.id}"><img src="${pinFresh(p) ? p.burned.png : p.src}" alt=""><span><strong>Pin ${p.n}</strong><span class="tiny muted">${p.w}×${p.h} · ${p.redactions.length} box(es)</span><span class="meta"><span class="badge ${pinFresh(p) ? 'ok' : 'warn'}">${pinFresh(p) ? 'Burned ✓' : 'Needs burn'}</span></span></span></button>`).join('')
-    : '<p class="small muted">No pins yet. Press <kbd>P</kbd> on a board and drag a rectangle.</p>'}</section>
-  <section><h2 class="eyebrow">How pins leave</h2><ol class="small" style="padding-left:1.1rem;margin:0">
-    <li>Pin a region (<kbd>P</kbd>).</li><li>Redact with opaque boxes (<kbd>R</kbd>).</li><li><strong>Burn Export Render</strong> flattens it into a new PNG and reads every redacted pixel back.</li><li>Link it to a decision; the gate re-verifies it before signing.</li></ol></section>`;
+  ${pins.length ? pins.map(p => `<button class="pin-item ${p.id === UI.selPin ? 'on' : ''}" data-act="sel-pin" data-id="${p.id}"><img src="${pinFresh(p) ? p.burned.png : p.src}" alt=""><span><strong>Pin ${p.n}</strong><span class="tiny muted">${p.w}×${p.h} · ${p.redactions.length} box(es)</span><span class="meta"><span class="badge ${pinFresh(p) ? 'ok' : 'warn'}">${pinFresh(p) ? 'Redacted ✓' : 'Needs save'}</span></span></span></button>`).join('')
+    : '<p class="small muted">No pins yet. Press <kbd>P</kbd> and drag across any region on a board.</p>'}</section>`;
 }
 async function drawStage() {
   const cv = $('#stage'); if (!cv) return;
@@ -1426,7 +1481,7 @@ document.addEventListener('pointerup', async e => {
   if (!UI.drag) return; const d = UI.drag; UI.drag = null;
   const cv = $('#stage'); if (!cv) return; const r = normRect(d.a, d.b, cv.width, cv.height);
   if (r.w < 4 || r.h < 4) { drawStage(); return; }
-  if (UI.mode === 'pin' && d.view === 'board') { const pin = await createPin(r); UI.mode = 'interact'; render(); toast(`Pin ${pin.n} captured (${r.w}×${r.h}). Press R to redact it.`); }
+  if (UI.mode === 'pin' && d.view === 'board') { const pin = await createPin(r); UI.view = 'pin'; UI.mode = 'redact'; render(); toast(`Pin ${pin.n} captured (${r.w}×${r.h}). Drag black boxes over sensitive text, then click Save Redacted PNG.`); }
   else if (UI.mode === 'redact' && d.view === 'pin') { const pin = pinById(UI.selPin); pin.redactions.push(r); invalidatePin(pin); save(); render(); }
 });
 
@@ -1442,14 +1497,14 @@ function roomDecisions() {
    <section class="card" aria-label="Question and pins"><h2 class="eyebrow">Question · D${d.n}</h2>
      <label class="sr" for="dq">Question</label><textarea id="dq" data-field="question" rows="3" placeholder="What are you deciding?">${esc(d.question)}</textarea>
      <h3 class="eyebrow" style="margin-top:1rem">Linked pins</h3>
-     ${pins.length ? `<div class="pin-links">${pins.map(p => `<label class="pin-link"><img src="${pinFresh(p) ? p.burned.png : p.src}" alt=""><span class="row"><input type="checkbox" data-act="link-pin" data-id="${p.id}" ${d.pins.includes(p.id) ? 'checked' : ''}> Pin ${p.n}</span><span class="badge ${pinFresh(p) ? 'ok' : 'warn'}">${pinFresh(p) ? 'Burned ✓' : 'Needs burn'}</span></label>`).join('')}</div>`
+     ${pins.length ? `<div class="pin-links">${pins.map(p => `<label class="pin-link"><img src="${pinFresh(p) ? p.burned.png : p.src}" alt=""><span class="row"><input type="checkbox" data-act="link-pin" data-id="${p.id}" ${d.pins.includes(p.id) ? 'checked' : ''}> Pin ${p.n}</span><span class="badge ${pinFresh(p) ? 'ok' : 'warn'}">${pinFresh(p) ? 'Redacted ✓' : 'Needs save'}</span></label>`).join('')}</div>`
       : '<p class="small muted">No pins yet. Capture them on the Pinboard (<kbd>1</kbd>, then <kbd>P</kbd>).</p>'}
    </section>
    <section class="card" aria-label="Options and rationale"><h2 class="eyebrow">Options</h2>
      ${['a', 'b', 'c'].map(k => `<div class="opt ${d.choice === k ? 'chosen' : ''}"><button class="key" data-act="choose" data-k="${k}" aria-pressed="${d.choice === k}" aria-label="Choose option ${k}">${k}</button><textarea class="opt-text" rows="2" data-field="options.${k}" placeholder="Option ${k}" aria-label="Option ${k} text">${esc(d.options[k])}</textarea></div>`).join('')}
      <div class="row" style="margin:.9rem 0 .4rem"><label class="eyebrow" for="dr" style="margin:0">Rationale</label><span class="badge warn">Withheld by default</span></div>
      <textarea id="dr" data-field="rationale" rows="4" placeholder="Why? Optional. Leaves only as a salted SHA-256 commitment unless you disclose it at the gate.">${esc(d.rationale)}</textarea>
-     <div class="row" style="margin-top:.9rem"><button class="btn primary" data-act="export-dec" ${d.choice ? '' : 'disabled'}>Send to Outbox…</button><span class="small muted">${d.choice ? 'Opens the Consent Gate.' : 'Choose a, b or c first.'}</span></div>
+     <div class="row" style="margin-top:.9rem"><button class="btn primary" data-act="export-dec" ${d.choice ? '' : 'disabled title="Choose option a, b, or c first"'}>Send to Outbox…</button><span class="small muted">${d.choice ? 'Opens the Consent Gate.' : 'Choose a, b or c first.'}</span></div>
      ${exported.length ? `<p class="small muted" style="margin-top:.6rem">Exported as ${exported.map(o => `<span class="mono">seq ${o.packet.chain ? o.packet.chain.seq : o.packet.seq}</span>`).join(', ')}.</p>` : ''}
    </section></div>`;
 }
@@ -1478,14 +1533,14 @@ function roomGate() {
     <p class="small muted" style="margin-top:.7rem">A calm amber note appears when more than 95% of your last 5–6 gate decisions were approvals made in under a second. Aborts record only a content-free tally (action, time, latency) and leave no packet, draft or text behind.</p></div>
   <div class="card"><h2 class="eyebrow">Guard catalog</h2><div class="tablewrap"><table><colgroup><col style="width:11rem"><col style="width:5rem"><col></colgroup>
     <thead><tr><th>Guard</th><th>Level</th><th>What it checks</th></tr></thead><tbody>${catalog.map(id => `<tr><td class="mono">${id}</td><td>${GUARDS[id].level}</td><td class="wrap">${esc(GUARDS[id].what)}</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="card"><h2 class="eyebrow">Compute mode</h2><p class="small">Purely local metadata. It is stamped into gp-render-v1 headers and adds a reminder guard. This file makes zero outbound calls in every mode; its Content-Security-Policy blocks them.</p>
-    <div class="radio-row" role="radiogroup" aria-label="Compute mode" style="margin-top:.6rem">
-    ${[['off', 'AI: Off (Default)', 'Nothing here talks to a model. You copy prompts yourself.'], ['loopback', 'Local Loopback', 'You intend to paste into a model running on this machine.'], ['cloud', 'Cloud ZDR Policy', 'You intend to paste into a cloud model under a zero-data-retention policy. The gate adds a reminder.']].map(([v, l, h]) => `<label><input type="radio" name="cm" data-act="compute" value="${v}" ${S.compute === v ? 'checked' : ''}><span><strong>${l}</strong><br><span class="small muted">${h}</span></span></label>`).join('')}</div></div>`;
+  <div class="card"><h2 class="eyebrow">Prompt destination tag (metadata only)</h2><p class="small">Stamped into exported <span class="mono">gp-render-v1</span> prompt headers and adds a Cloud ZDR reminder guard. This file makes zero outbound calls in every mode.</p>
+    <div class="radio-row" role="radiogroup" aria-label="Prompt destination tag" style="margin-top:.6rem">
+    ${PROMPT_MODES.map(([v, l, h]) => `<label><input type="radio" name="cm" data-act="compute" value="${v}" ${S.compute === v ? 'checked' : ''}><span><strong>${esc(l)}</strong><br><span class="small muted">${esc(h)}</span></span></label>`).join('')}</div></div>`;
 }
 function inspGate() {
   const rows = [...S.ledger].slice(-25).reverse();
   return `<section><div class="insp-h"><h2>Recent gate decisions</h2></div>
-  ${rows.length ? `<div class="tablewrap"><table><colgroup><col style="width:4.2rem"><col><col style="width:5.6rem"><col style="width:4.2rem"></colgroup><thead><tr><th>Time</th><th>Action</th><th>Outcome</th><th>Took</th></tr></thead><tbody>
+  ${rows.length ? `<div class="tablewrap"><table class="wide"><colgroup><col style="width:4.8rem"><col style="width:7.5rem"><col style="width:6.2rem"><col style="width:4.2rem"></colgroup><thead><tr><th>Time</th><th>Action</th><th>Outcome</th><th>Took</th></tr></thead><tbody>
    ${rows.map(x => `<tr><td>${esc(timeOf(x.t))}</td><td>${esc(x.action)}</td><td><span class="badge ${x.approved ? 'ok' : 'warn'}">${x.approved ? 'approved' : 'aborted'}</span></td><td>${(x.ms / 1000).toFixed(1)}s</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No gate decisions yet.</p>'}</section>
   <section><h2 class="eyebrow">Gate keys</h2><p class="small"><kbd>Enter</kbd> approves only when every MUST guard passes. <kbd>Esc</kbd> aborts cleanly.</p></section>`;
 }
@@ -1495,17 +1550,17 @@ function roomOutbox() {
   const ob = S.outbox; const picked = ob.filter(o => UI.picked.has(o.packet.id)).length;
   const ch = UI.chain;
   const cite = UI.cite;
-  return `<div class="room-head"><div><h1>Outbox</h1><p class="muted">Signed grove-packet.v1 envelopes on your export chain. Nothing here is sent anywhere; you copy or download it yourself.</p></div></div>
-  <div class="toolbar"><button class="btn primary" data-act="render" ${picked ? '' : 'disabled'}>Copy ${picked || ''} as gp-render-v1…</button><button class="btn" data-act="pick-all" ${ob.length ? '' : 'disabled'}>${picked === ob.length && ob.length ? 'Clear selection' : 'Select all'}</button><button class="btn" data-act="verify-chain" ${ob.length ? '' : 'disabled'}>Verify chain</button>
+  return `<div class="room-head"><div><h1>Outbox</h1><p class="muted">Signed decision records on your local chain. Nothing is sent anywhere; you copy a clean prompt or download a packet yourself.</p></div></div>
+  <div class="toolbar"><button class="btn primary" data-act="render" ${picked ? 'title="Copies a fenced gp-render-v1 block with [withheld] fields hidden"' : 'disabled title="Tick one or more packets below first"'}>Copy Clean AI Prompt${picked ? ` (${picked})` : ''}…</button><button class="btn" data-act="pick-all" ${ob.length ? '' : 'disabled title="Sign a decision in Room 2 first"'}>${picked === ob.length && ob.length ? 'Clear selection' : 'Select all'}</button><button class="btn" data-act="verify-chain" ${ob.length ? '' : 'disabled title="No packets in Outbox yet"'}>Verify chain</button>
    ${ch ? `<span class="badge ${ch.ok ? 'ok' : 'bad'}">${ch.ok ? `Chain ✓ ${ch.n} link(s)` : 'Chain ✗ ' + esc(ch.err)}</span>` : ''}</div>
   ${ob.length ? `<div class="tablewrap"><table class="wide"><colgroup><col style="width:2.4rem"><col style="width:3rem"><col style="width:9.5rem"><col><col style="width:5.6rem"><col style="width:5.6rem"></colgroup>
    <thead><tr><th><span class="sr">Select</span></th><th>Seq</th><th>Packet id</th><th>Question</th><th>Withheld</th><th>Sig</th></tr></thead><tbody>
-   ${[...ob].reverse().map(o => { const p = o.packet, sv = UI.sigCache.get(p.id), seq = p.chain ? p.chain.seq : p.seq; return `<tr class="click ${UI.selPacket === p.id ? 'on' : ''}" data-act="sel-packet" data-id="${p.id}"><td><input type="checkbox" data-act="pick" data-id="${p.id}" aria-label="Select seq ${seq}" ${UI.picked.has(p.id) ? 'checked' : ''}></td><td class="mono">${seq}</td><td class="mono" title="${p.id}">${esc(shortId(p.id))}</td><td>${('question' in p.body) ? esc(p.body.question) : '<span class="muted">[withheld]</span>'}</td><td>${Object.keys(o.private.disclosures || {}).length}</td><td><span class="badge ${sv === undefined ? '' : sv ? 'ok' : 'bad'}">${sv === undefined ? '…' : sv ? '✓ valid' : '✗ bad'}</span></td></tr>`; }).join('')}</tbody></table></div>`
+   ${[...ob].reverse().map(o => { const p = o.packet, sv = UI.sigCache.get(p.id), seq = p.chain ? p.chain.seq : p.seq; return `<tr class="click ${UI.selPacket === p.id ? 'on' : ''}" data-act="sel-packet" data-id="${p.id}"><td><input type="checkbox" data-act="pick" data-id="${p.id}" aria-label="Select seq ${seq}" ${UI.picked.has(p.id) ? 'checked' : ''}></td><td class="mono">${seq}</td><td class="mono"><button class="link-btn mono" data-act="sel-packet" data-id="${p.id}" title="Inspect packet ${esc(p.id)}">${esc(shortId(p.id))}</button></td><td>${('question' in p.body) ? esc(p.body.question) : '<span class="muted">[withheld]</span>'}</td><td>${Object.keys(o.private.disclosures || {}).length}</td><td><span class="badge ${sv === undefined ? '' : sv ? 'ok' : 'bad'}">${sv === undefined ? '…' : sv ? '✓ valid' : '✗ bad'}</span></td></tr>`; }).join('')}</tbody></table></div>`
     : `<div class="card"><h2>Outbox is empty</h2><p class="muted">Choose an option in a decision and press <strong>Send to Outbox…</strong>. The Consent Gate runs its guards, then signs the packet here.</p></div>`}
-  ${UI.lastRender ? `<div class="card" style="margin-top:1rem"><div class="row"><h2 class="eyebrow" style="margin:0">Last gp-render-v1 prompt</h2><span class="spacer"></span><button class="btn" data-act="recopy">Copy again</button></div><label class="sr" for="lastRender">Last rendered prompt</label><textarea id="lastRender" class="mono" rows="8" readonly style="margin-top:.5rem">${esc(UI.lastRender)}</textarea></div>` : ''}
-  <div class="card" style="margin-top:1rem"><h2 class="eyebrow">Paste AI reply → Verify citations</h2><p class="small muted">The Garden never calls an AI API. Copy a <span class="mono">gp-render-v1</span> prompt above into any cloud or local LLM you already use, then paste its answer here to mechanically check every <span class="mono">gp1:sha256:…</span> id against your Outbox.</p>
+  ${UI.lastRender ? `<div class="card" style="margin-top:1rem"><div class="row"><h2 class="eyebrow" style="margin:0">Last clean AI prompt (<span class="mono">gp-render-v1</span>)</h2><span class="spacer"></span><button class="btn" data-act="recopy">Copy again</button></div><label class="sr" for="lastRender">Last rendered prompt</label><textarea id="lastRender" class="mono" rows="8" readonly style="margin-top:.5rem">${esc(UI.lastRender)}</textarea></div>` : ''}
+  <div class="card" style="margin-top:1rem"><h2 class="eyebrow">Paste AI reply → Verify citations</h2><p class="small muted">Paste the reply from whichever cloud or local LLM you used to check every <span class="mono">gp1:sha256:…</span> packet ID against your Outbox.</p>
    <label class="sr" for="aiReply">AI reply</label><textarea id="aiReply" rows="5" placeholder="Paste your LLM's answer here — or click Paste sample AI reply below to test hallucination detection…" style="margin-top:.5rem">${esc(UI.aiReply)}</textarea>
-   <div class="row" style="margin-top:.6rem"><button class="btn primary" data-act="cite">Verify citations</button><button class="btn" data-act="sample-ai-reply" ${ob.length ? '' : 'disabled'}>Paste sample AI reply (with 1 fake ID)</button>${cite ? `<span class="badge ${cite.fabricated ? 'bad' : cite.total ? 'ok' : ''}" id="citeSummary">${cite.total ? `${cite.ok} verified · ${cite.fabricated} fabricated · ${cite.total - cite.ok - cite.fabricated} other` : 'No gp1 ids found'}</span>` : ''}</div>
+   <div class="row" style="margin-top:.6rem"><button class="btn primary" data-act="cite">Verify citations</button><button class="btn" data-act="sample-ai-reply" ${ob.length ? '' : 'disabled title="Sign at least one decision into the Outbox first"'}>Paste sample AI reply (1 fake ID)</button>${cite ? `<span class="badge ${cite.fabricated ? 'bad' : cite.total ? 'ok' : ''}" id="citeSummary">${cite.total ? `${cite.ok} verified · ${cite.fabricated} fabricated · ${cite.total - cite.ok - cite.fabricated} other` : 'No gp1 ids found'}</span>` : ''}</div>
    ${cite && cite.total ? `<div class="tablewrap" style="margin-top:.7rem"><table id="citeTable"><colgroup><col style="width:7.2rem"><col style="width:45%"><col></colgroup><thead><tr><th>Result</th><th>Cited id</th><th>Why</th></tr></thead><tbody>
     ${cite.list.map(c => `<tr data-status="${c.status}"><td><span class="badge ${c.status === 'ok' ? 'ok' : c.status === 'fabricated' ? 'bad' : 'warn'}">${{ ok: '✓ real', fabricated: '✗ fabricated', stray: '! not in prompt', truncated: '! truncated' }[c.status]}</span></td><td class="mono" title="${esc(c.raw)}">${esc(c.raw)}</td><td class="wrap">${esc(c.note)}${c.count > 1 ? ` (×${c.count})` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
 }
@@ -1548,32 +1603,49 @@ async function verifyChain() {
   return { ok: true, n: S.outbox.length };
 }
 
-/* ===================== toasts + help ===================== */
-function toast(msg, kind = '') { const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; $('#toasts').appendChild(t); setTimeout(() => t.remove(), kind === 'bad' ? 7000 : 4200); while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove(); }
+/* ===================== toasts + help + modal focus ===================== */
+function toast(msg, kind = '', undoAct = '') {
+  const t = document.createElement('div'); t.className = 'toast ' + kind;
+  const s = document.createElement('span'); s.className = 'toast-msg'; s.textContent = msg; t.appendChild(s);
+  if (undoAct) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.act = undoAct; b.textContent = 'Undo'; t.appendChild(b); }
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), undoAct ? 8000 : (kind === 'bad' ? 7000 : 4200));
+  while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove();
+}
+function trapTab(e, boxSel) {
+  const f = $$(`${boxSel} button:not([disabled]), ${boxSel} input:not([disabled]), ${boxSel} textarea:not([disabled]), ${boxSel} summary, ${boxSel} a[href]`);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+}
+function returnModalFocus() {
+  const r = UI.modalRet; UI.modalRet = null;
+  try { r && r.isConnected && r.focus(); } catch { }
+}
 function toggleHelp(open) {
-  const root = $('#helpRoot'); if (!open) { root.innerHTML = ''; return; }
-  const rows = [['1 – 4', 'Switch room'], ['Ctrl+V', 'Paste an image as a new board'], ['P', 'Arm pin capture, then drag on the board'], ['R', 'Arm redaction on the selected pin'], ['U', 'Undo last redaction box'], ['Esc', 'Back to Interact · leave a text field · abort the gate'], ['a / b / c', 'Choose an option in Decisions'], ['Enter', 'Approve in the Consent Gate (only when MUST guards pass)'], ['?', 'This sheet']];
+  const root = $('#helpRoot');
+  if (!open) { root.innerHTML = ''; returnModalFocus(); return; }
+  UI.modalRet = document.activeElement;
+  const rows = [['1 – 3', 'Switch room (Pinboard · Decisions · Outbox)'], ['4', 'Gate Audit & Guards'], ['Ctrl+V', 'Paste an image as a new board'], ['P', 'Arm pin capture, then drag on the board'], ['R', 'Arm redaction on the selected pin'], ['U', 'Undo last redaction box'], ['Esc', 'Back to Interact · leave a text field · close modal'], ['a / b / c', 'Choose an option in Decisions'], ['Enter', 'Approve in the Consent Gate (only when MUST guards pass)'], ['?', 'This sheet']];
   root.innerHTML = `<div class="scrim" data-act="help-close"><div class="gate help" role="dialog" aria-modal="true" aria-labelledby="helpT" tabindex="-1" id="helpBox"><div class="gate-h"><h2 id="helpT">Keyboard</h2></div><div class="gate-b"><table><colgroup><col style="width:8rem"><col></colgroup><tbody>${rows.map(r => `<tr><td><kbd>${r[0]}</kbd></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div><div class="gate-f"><span class="spacer"></span><button class="btn" data-act="help-close">Close <kbd>Esc</kbd></button></div></div></div>`;
   $('#helpBox').focus();
 }
-function toggleAiModal(open) {
-  const root = $('#aiRoot'); if (!open) { root.innerHTML = ''; return; }
+function toggleAiModal(open, keepRet) {
+  const root = $('#aiRoot');
+  if (!open) { root.innerHTML = ''; if (!keepRet) returnModalFocus(); return; }
+  if (!keepRet) UI.modalRet = document.activeElement;
   const hasPkt = S.outbox.length > 0;
   const latest = hasPkt ? S.outbox[S.outbox.length - 1].packet : null;
-  const modes = [
-    ['off', 'Air-Gapped (Default)', 'Manual copy/paste only. Cleanest default when you are still deciding whether to use an AI.'],
-    ['loopback', 'Local LLM (Ollama / llama.cpp)', 'Tags exported prompts for a model running on your own machine. Still zero outbound calls from this file.'],
-    ['cloud', 'Cloud LLM (ChatGPT / Claude / Gemini)', 'Tags prompts as Cloud ZDR and adds a reminder at the Consent Gate to verify zero-data-retention terms before pasting.']
-  ];
   root.innerHTML = `<div class="scrim" data-act="ai-close"><div class="gate" role="dialog" aria-modal="true" aria-labelledby="aiModalT" tabindex="-1" id="aiBox">
-    <div class="gate-h"><span class="mark" aria-hidden="true">⇄</span><div><div class="eyebrow" style="margin:0">Offline Air-Gap · Zero API Keys</div><h2 id="aiModalT">Use The Garden with Any AI</h2><p class="small muted">Works alongside ChatGPT, Claude, Gemini, or local Ollama — without handing any model your raw files or signing key.</p></div></div>
+    <div class="gate-h"><span class="mark" aria-hidden="true">⇄</span><div><div class="eyebrow" style="margin:0">Offline · Zero Network · Zero API Keys</div><h2 id="aiModalT">Use The Garden with Any AI</h2><p class="small muted">Works alongside ChatGPT, Claude, Gemini, or local Ollama — without handing any model your raw files or signing key.</p></div></div>
     <div class="gate-b">
       <div class="note"><strong>Why there is no API key box here:</strong> This file locks <span class="mono">connect-src 'none'</span> in your browser's Content-Security-Policy. It is physically incapable of making network requests, so unredacted screenshots and your Ed25519 key can never leak.</div>
-      <div class="step"><span class="n">1</span><h3>Tag where you plan to paste</h3><span class="tiny muted">Metadata stamped in <span class="mono">gp-render-v1</span> headers</span></div>
-      <div class="radio-row" role="radiogroup" aria-label="Target AI mode">${modes.map(([v, l, h]) => `<label><input type="radio" name="aimode" data-act="compute" value="${v}" ${S.compute === v ? 'checked' : ''}><span><strong>${esc(l)}</strong><br><span class="small muted">${esc(h)}</span></span></label>`).join('')}</div>
+      <div class="step"><span class="n">1</span><h3>Prompt destination tag (metadata only)</h3><span class="tiny muted">Stamped in <span class="mono">gp-render-v1</span> headers</span></div>
+      <div class="radio-row" role="radiogroup" aria-label="Prompt destination tag">${PROMPT_MODES.map(([v, l, h]) => `<label><input type="radio" name="aimode" data-act="compute" value="${v}" ${S.compute === v ? 'checked' : ''}><span><strong>${esc(l)}</strong><br><span class="small muted">${esc(h)}</span></span></label>`).join('')}</div>
       <div class="step"><span class="n">2</span><h3>Copy a clean prompt for your AI</h3></div>
       <p class="small muted">${hasPkt ? `Latest signed packet: <span class="mono">seq ${latest.chain.seq}</span> (${esc(shortId(latest.id))}). Withheld fields stay <span class="mono">[withheld]</span>.` : 'Sign a decision in Room 2 first so your Outbox has a clean, redacted packet ready to copy.'}</p>
-      <div class="row" style="margin-top:.5rem">${hasPkt ? `<button class="btn primary" data-act="ai-copy-latest">Copy latest packet as gp-render-v1…</button>` : `<button class="btn primary" data-act="ai-go-dec">Open Decisions &amp; sign a sample →</button>`}</div>
+      <div class="row" style="margin-top:.5rem">${hasPkt ? `<button class="btn primary" data-act="ai-copy-latest">Copy Clean AI Prompt…</button>` : `<button class="btn primary" data-act="ai-go-dec">Open Decisions &amp; sign a sample →</button>`}</div>
       <div class="step"><span class="n">3</span><h3>Paste the AI's reply back to catch hallucinations</h3></div>
       <p class="small muted">Paste your LLM's answer into the Outbox Citation Checker to mechanically verify every <span class="mono">gp1:sha256:…</span> packet ID it cites.</p>
       <div class="row" style="margin-top:.5rem"><button class="btn" data-act="ai-go-cite">Open Citation Checker</button>${hasPkt ? `<button class="btn" data-act="ai-sample-reply">Try sample AI reply (1 fake ID)</button>` : ''}</div>
@@ -1619,6 +1691,7 @@ const ACT = {
     const fakeId = 'gp1:sha256:' + 'deadbeef'.repeat(8);
     UI.aiReply = `Based on your signed decision ${realId}, holding payment and sending a redacted summary keeps internal credentials out of the shared record.\n\nA quick follow-up note citing truncated id ${shortCut} should be expanded to the full 64-hex digest.\n\nWarning: an earlier draft referenced ${fakeId}, which does not exist in your Outbox.`;
     UI.cite = checkCitations(UI.aiReply);
+    if (UI.cite.total) { tourDoneObj().cite = true; save({ quiet: true }); }
     render();
     toast('Sample AI reply checked: 1 real, 1 truncated, 1 fabricated ID flagged.');
   },
@@ -1628,9 +1701,33 @@ const ACT = {
   view: el => { UI.view = el.dataset.view; if (UI.view === 'board' && UI.mode === 'redact') UI.mode = 'interact'; if (UI.view === 'pin' && UI.mode === 'pin') UI.mode = 'interact'; render(); },
   'sel-pin': el => { UI.selPin = el.dataset.id; UI.view = 'pin'; UI.mode = 'interact'; const p = pinById(UI.selPin); if (p) S.activeBoard = p.boardId; render(); },
   'undo-box': () => { const p = pinById(UI.selPin); if (p && p.redactions.length) { p.redactions.pop(); invalidatePin(p); save(); render(); } },
-  'clear-boxes': () => { const p = pinById(UI.selPin); if (p) { p.redactions = []; invalidatePin(p); save(); render(); } },
+  'clear-boxes': () => {
+    const p = pinById(UI.selPin); if (!p || !p.redactions.length) return;
+    UI.undo = { kind: 'boxes', pinId: p.id, boxes: p.redactions.map(r => ({ ...r })) };
+    p.redactions = []; invalidatePin(p); save(); render();
+    toast(`Cleared ${UI.undo.boxes.length} redaction box(es) on Pin ${p.n}.`, '', 'undo-action');
+  },
   burn: () => burnSelected(),
-  'del-pin': () => { const p = pinById(UI.selPin); if (!p) return; S.pins = S.pins.filter(x => x !== p); S.decisions.forEach(d => d.pins = d.pins.filter(id => id !== p.id)); UI.selPin = null; UI.view = 'board'; UI.mode = 'interact'; save(); render(); toast(`Pin ${p.n} deleted.`); },
+  'del-pin': () => {
+    const p = pinById(UI.selPin); if (!p) return;
+    const idx = S.pins.indexOf(p);
+    const linkedDecIds = S.decisions.filter(d => d.pins.includes(p.id)).map(d => d.id);
+    UI.undo = { kind: 'pin', pin: p, idx, linkedDecIds };
+    S.pins = S.pins.filter(x => x !== p); S.decisions.forEach(d => d.pins = d.pins.filter(id => id !== p.id));
+    UI.selPin = null; UI.view = 'board'; UI.mode = 'interact'; save(); render();
+    toast(`Pin ${p.n} deleted.`, '', 'undo-action');
+  },
+  'undo-action': () => {
+    const u = UI.undo; if (!u) return; UI.undo = null;
+    if (u.kind === 'boxes') {
+      const p = pinById(u.pinId);
+      if (p) { p.redactions = u.boxes; invalidatePin(p); save(); render(); toast(`Restored ${u.boxes.length} redaction box(es).`); }
+    } else if (u.kind === 'pin') {
+      S.pins.splice(clamp(u.idx, 0, S.pins.length), 0, u.pin);
+      for (const did of u.linkedDecIds) { const d = decById(did); if (d && !d.pins.includes(u.pin.id)) d.pins.push(u.pin.id); }
+      UI.selPin = u.pin.id; UI.view = 'pin'; save(); render(); toast(`Restored Pin ${u.pin.n}.`);
+    }
+  },
   'new-dec': () => newDecision(false), 'sample-dec': () => newDecision(true),
   'sel-dec': el => { UI.selDec = el.dataset.id; render(); },
   choose: el => choose(el.dataset.k),
@@ -1641,10 +1738,10 @@ const ACT = {
   'pick-all': () => { const all = S.outbox.map(o => o.packet.id); UI.picked = UI.picked.size === all.length ? new Set() : new Set(all); render(); },
   render: () => copyRender(),
   recopy: async () => toast(await copyText(UI.lastRender) ? 'Copied again.' : 'Clipboard blocked — select the text and copy it.', 'warn'),
-  'verify-chain': async () => { UI.chain = await verifyChain(); if (UI.chain.ok) UI.tourVerified = true; render(); },
-  cite: () => { UI.aiReply = $('#aiReply').value; UI.cite = checkCitations(UI.aiReply); render(); },
-  'dl-packet': () => { const o = S.outbox.find(x => x.packet.id === UI.selPacket); if (!o) return; UI.tourVerified = true; download(`grove-packet-seq${o.packet.chain.seq}.json`, JSON.stringify(o.packet, null, 2) + '\n'); render(); },
-  'dl-packet-full': () => { const o = S.outbox.find(x => x.packet.id === UI.selPacket); if (!o) return; UI.tourVerified = true; download(`grove-packet-seq${o.packet.chain.seq}-with-pngs.json`, JSON.stringify({ packet: o.packet, attachments: Object.entries(o.attachments).map(([pin, a]) => ({ pin, render: a.render, png: a.png })) }, null, 2) + '\n'); render(); },
+  'verify-chain': async () => { UI.chain = await verifyChain(); if (UI.chain.ok) { tourDoneObj().exported = true; save({ quiet: true }); } render(); },
+  cite: () => { UI.aiReply = $('#aiReply').value; UI.cite = checkCitations(UI.aiReply); if (UI.cite.total) { tourDoneObj().cite = true; save({ quiet: true }); } render(); },
+  'dl-packet': () => { const o = S.outbox.find(x => x.packet.id === UI.selPacket); if (!o) return; tourDoneObj().exported = true; save({ quiet: true }); download(`grove-packet-seq${o.packet.chain.seq}.json`, JSON.stringify(o.packet, null, 2) + '\n'); render(); },
+  'dl-packet-full': () => { const o = S.outbox.find(x => x.packet.id === UI.selPacket); if (!o) return; tourDoneObj().exported = true; save({ quiet: true }); download(`grove-packet-seq${o.packet.chain.seq}-with-pngs.json`, JSON.stringify({ packet: o.packet, attachments: Object.entries(o.attachments).map(([pin, a]) => ({ pin, render: a.render, png: a.png })) }, null, 2) + '\n'); render(); },
   'disc-field': el => { el.checked ? UI.discloseFields.add(el.dataset.f) : UI.discloseFields.delete(el.dataset.f); },
   disclose: () => { UI.recipient = ($('#recipient') || {}).value || UI.recipient; discloseBundle(); },
   'copy-bundle': async () => toast(await copyText(JSON.stringify(UI.bundle, null, 2)) ? 'Bundle copied.' : 'Clipboard blocked.', ''),
@@ -1654,23 +1751,23 @@ const ACT = {
   'help-close': (el, e) => { if (el.classList.contains('scrim') && e.target !== el) return; toggleHelp(false); },
   'ai-close': (el, e) => { if (el.classList.contains('scrim') && e.target !== el) return; toggleAiModal(false); },
   'ai-copy-latest': () => {
-    toggleAiModal(false);
+    toggleAiModal(false, true);
     if (!S.outbox.length) { toast('Sign a decision into the Outbox first.', 'warn'); return; }
     const latest = S.outbox[S.outbox.length - 1].packet.id;
     UI.room = 'outbox'; UI.picked.add(latest); UI.selPacket = latest; render(); copyRender();
   },
   'ai-go-dec': () => {
-    toggleAiModal(false);
+    toggleAiModal(false, true);
     if (!S.decisions.length) { newDecision(true); return; }
     UI.room = 'decisions'; if (!UI.selDec) UI.selDec = S.decisions[S.decisions.length - 1].id; render();
   },
   'ai-go-cite': () => {
-    toggleAiModal(false);
+    toggleAiModal(false, true);
     UI.room = 'outbox'; render();
-    setTimeout(() => $('#aiReply') && $('#aiReply').scrollIntoView({ behavior: 'smooth', block: 'center' }), 40);
+    setTimeout(() => $('#aiReply') && $('#aiReply').focus(), 40);
   },
   'ai-sample-reply': () => {
-    toggleAiModal(false);
+    toggleAiModal(false, true);
     UI.room = 'outbox';
     ACT['sample-ai-reply']();
     setTimeout(() => $('#aiReply') && $('#aiReply').scrollIntoView({ behavior: 'smooth', block: 'center' }), 40);
@@ -1690,21 +1787,30 @@ function setMode(m) {
   else UI.mode = 'interact';
   UI.drag = null; render();
 }
-function setCompute(v) { if (!COMPUTE_LABEL[v]) return; S.compute = v; save({ quiet: true }); render(); if ($('#aiRoot') && $('#aiRoot').innerHTML) toggleAiModal(true); if (v !== 'off') toast('Target AI mode updated (metadata only — this file still makes zero outbound calls).'); }
+function setCompute(v) { if (!COMPUTE_LABEL[v]) return; S.compute = v; save({ quiet: true }); render(); if ($('#aiRoot') && $('#aiRoot').innerHTML) toggleAiModal(true, true); if (v !== 'off') toast('Prompt destination tag updated (metadata only — still zero outbound calls).'); }
 document.addEventListener('keydown', e => {
   if (Gate.cur) {
     if (e.key === 'Escape') { e.preventDefault(); Gate.abort(); }
     else if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target.tagName === 'TEXTAREA')) { e.preventDefault(); Gate.approve(); }
-    else if (e.key === 'Tab') { const f = $$('#gateBox button:not([disabled]), #gateBox input, #gateBox summary'); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+    else if (e.key === 'Tab') trapTab(e, '#gateBox');
     return;
   }
-  if ($('#aiRoot').innerHTML) { if (e.key === 'Escape') { e.preventDefault(); toggleAiModal(false); } return; }
-  if ($('#helpRoot').innerHTML) { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); toggleHelp(false); } return; }
+  if ($('#aiRoot').innerHTML) {
+    if (e.key === 'Escape') { e.preventDefault(); toggleAiModal(false); }
+    else if (e.key === 'Tab') trapTab(e, '#aiBox');
+    return;
+  }
+  if ($('#helpRoot').innerHTML) {
+    if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); toggleHelp(false); }
+    else if (e.key === 'Tab') trapTab(e, '#helpBox');
+    return;
+  }
   const t = e.target, typing = t && (t.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(t.type) || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   if (typing) { if (e.key === 'Escape') { e.preventDefault(); t.blur(); main().focus({ preventScroll: true }); } return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
-  if (/^[1-4]$/.test(k)) { e.preventDefault(); ACT.room({ dataset: { room: ROOMS[+k - 1].id } }); return; }
+  if (/^[1-3]$/.test(k)) { e.preventDefault(); ACT.room({ dataset: { room: ROOMS[+k - 1].id } }); return; }
+  if (k === '4') { e.preventDefault(); ACT.room({ dataset: { room: 'gate' } }); return; }
   if (k === '?') { e.preventDefault(); toggleHelp(true); return; }
   if (UI.room === 'pinboard') {
     if (k === 'p' || k === 'P') { e.preventDefault(); setMode('pin'); }
