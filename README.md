@@ -22,7 +22,7 @@
 4. Open **Decisions** (`2`) → click **Add sample decision** → choose option **`b`** → click **Send to Outbox** to walk through:
    - **Secret-lint text guard** (flags emails, tokens, and IPs in text fields until redacted)
    - **Selective disclosure toggles** (choose which fields travel with the packet)
-   - **Ed25519 packet signing** (WebCrypto where supported, with an identical pure-JS fallback)
+   - **Ed25519 packet signing (`RFC-0001` Draft 0.2):** Emits compliant `grove-packet.v1` envelopes (`gp`, `kind`, `issuer.key`, `audience`, `issued_at`, `chain`, `provenance`, decoy-padded `_sd` arrays, and `sig` over `grove-packet.v1/sig\n || sha256(JCS)`). Click **Download packet (.json)** in the Outbox to verify any exported packet directly with [`the-forest`](https://github.com/common-ground-open/the-forest)’s `gp_cli.py verify` or `gp_cli.mjs verify`.
 
 ---
 
@@ -52,7 +52,7 @@ python3 verify.py          # Linux / macOS
 py -3 verify.py            # Windows
 ```
 
-`verify.py` parses every inline `<script>` block with `node --check`, verifies the `<meta http-equiv="Content-Security-Policy">` tag blocks all network directives (`default-src 'none'`, `connect-src 'none'`, no `'unsafe-inline'` in `script-src`), checks that every script SHA-256 hash matches the CSP header byte-for-byte, and confirms zero external `http(s)://` URLs exist in the file.
+`verify.py` parses every inline `<script>` block with `node --check`, verifies the `<meta http-equiv="Content-Security-Policy">` tag blocks all network directives (`default-src 'none'`, `connect-src 'none'`, no `'unsafe-inline'` in `script-src`), checks that every script SHA-256 hash matches the CSP header byte-for-byte, runs a live Node smoke test signing an `RFC-0001` Draft 0.2 `grove-packet.v1` packet and verifying it independently via `node:crypto`, and confirms zero external `http(s)://` URLs exist.
 
 ---
 
