@@ -16,10 +16,17 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import threading
+import urllib.error
+import urllib.request
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -118,6 +125,118 @@ vm.runInNewContext(patched, sandbox);
 """
 
 
+def verify_seed(node: str) -> None:
+    seed_dir = ROOT / "seed"
+    if not seed_dir.is_dir():
+        return
+    ui_path = seed_dir / "ui.html"
+    text = ui_path.read_text(encoding="utf-8")
+    csp_m = re.search(r'<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"', text, flags=re.I)
+    if not csp_m:
+        raise SystemExit("FAILED: seed/ui.html missing Content-Security-Policy meta tag")
+    csp = csp_m.group(1)
+    for req in ("default-src 'none'", "connect-src 'self'", "form-action 'none'", "base-uri 'none'"):
+        if req not in csp:
+            raise SystemExit(f"FAILED: seed/ui.html CSP missing {req}")
+    sm = re.search(r"script-src\s+([^;]+)", csp)
+    if not sm or "'unsafe-inline'" in sm.group(1) or "'unsafe-eval'" in sm.group(1):
+        raise SystemExit("FAILED: seed/ui.html CSP script-src unsafe or missing")
+    scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", text, flags=re.DOTALL | re.I)
+    expected_hashes = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for idx, body in enumerate(scripts, start=1):
+            tok = "'sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii") + "'"
+            expected_hashes.append(tok)
+            js_f = Path(tmp) / f"seed_{idx}.js"
+            js_f.write_text(body, encoding="utf-8")
+            chk = subprocess.run([node, "--check", str(js_f)])
+            if chk.returncode != 0:
+                raise SystemExit(f"FAILED: seed/ui.html script #{idx} failed node --check")
+    if sorted(re.findall(r"'sha256-[A-Za-z0-9+/=]+'", sm.group(1))) != sorted(expected_hashes):
+        raise SystemExit("FAILED: seed/ui.html CSP script-src hashes do not match inline scripts")
+    bad_urls = [u for u in re.findall(r"https?://[^\s\"'<>`)]+", text, flags=re.I) if not u.startswith("http://127.0.0.1")]
+    if bad_urls:
+        raise SystemExit(f"FAILED: seed/ui.html contains external URLs: {bad_urls[:5]}")
+
+    # Live loopback server + SQLite persistence + Ed25519 + schema-drift + mock OpenRouter citation check
+    sys.path.insert(0, str(seed_dir))
+    import seed_core  # type: ignore
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def hjson(url: str, body: dict | None = None) -> tuple[int, dict]:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        headers = {"Content-Type": "application/json"} if data is not None else {}
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
+        try:
+            with opener.open(req, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode("utf-8"))
+
+    real_id = seed_core.SAMPLE_PACKET["id"]
+    fake_id = "gp1:sha256:" + ("deadbeef" * 8)
+
+    class MockLLM(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            return
+
+        def do_POST(self):
+            ln = int(self.headers.get("Content-Length", "0") or 0)
+            req_body = json.loads(self.rfile.read(ln).decode("utf-8"))
+            assert self.headers.get("Authorization") == "Bearer test-ram-key"
+            assert "gp-seed-context-v1" in req_body["messages"][1]["content"]
+            out = json.dumps({"choices": [{"message": {"content": f"Cited {real_id} and fake {fake_id}"}}]}).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+    mock_llm = HTTPServer(("127.0.0.1", 0), MockLLM)
+    llm_port = mock_llm.server_address[1]
+    threading.Thread(target=mock_llm.serve_forever, daemon=True).start()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "seed.db"
+            s1 = seed_core.create_server(seed_dir, db, host="127.0.0.1", port=0)
+            b1 = f"http://127.0.0.1:{s1.server_address[1]}"
+            threading.Thread(target=s1.serve_forever, daemon=True).start()
+            try:
+                st, r = hjson(b1 + "/api/note", {"text": "First seed note"})
+                assert st == 200 and len(r["state"]["notes"]) == 1
+                st, r = hjson(b1 + "/api/sample", {"key": "budget_csv"})
+                assert st == 200 and not r["is_drift"]
+                st, r = hjson(b1 + "/api/confirm_csv", {"info": r["info"]})
+                assert st == 200 and len(r["state"]["tables"]) == 1
+                st, r = hjson(b1 + "/api/sample", {"key": "drift_csv"})
+                assert st == 200 and r["is_drift"] is True
+                st, r = hjson(b1 + "/api/sample", {"key": "packet"})
+                assert st == 200 and r["verified"]["id"] == real_id
+                st, r = hjson(b1 + "/api/sample", {"key": "tampered_packet"})
+                assert st == 400 and r["code"] == "E_ID"
+                st, r = hjson(b1 + "/api/llm/config", {"provider": "openai_compat", "endpoint": f"http://127.0.0.1:{llm_port}/v1/chat/completions", "model": "mock", "api_key": "test-ram-key"})
+                assert st == 200
+                st, r = hjson(b1 + "/api/llm/ask", {"question": "Summarize"})
+                assert st == 200 and r["citations"]["ok"] == 1 and r["citations"]["fabricated"] == 1
+            finally:
+                s1.shutdown()
+                s1.server_close()
+
+            s2 = seed_core.create_server(seed_dir, db, host="127.0.0.1", port=0)
+            threading.Thread(target=s2.serve_forever, daemon=True).start()
+            try:
+                st, snap = hjson(f"http://127.0.0.1:{s2.server_address[1]}/api/state")
+                assert st == 200 and len(snap["notes"]) == 1 and len(snap["tables"]) == 1 and len(snap["packets"]) == 1
+            finally:
+                s2.shutdown()
+                s2.server_close()
+    finally:
+        mock_llm.shutdown()
+        mock_llm.server_close()
+    print("OK: seed/ companion (ui.html CSP sha256-locked, SQLite restart persistence, Ed25519 + E_ID, drift guard, read-only LLM + citation checker)")
+
+
 def main() -> int:
     node = shutil.which("node")
     if not node:
@@ -191,6 +310,7 @@ def main() -> int:
         if bad_urls:
             raise SystemExit(f"FAILED: {html_name} contains external URLs: {bad_urls[:5]}")
 
+    verify_seed(node)
     print(f"OK: {app.name} ({len(scripts)} inline script block(s), CSP sha256-locked, 0 external URLs)")
     print("ALL THE GARDEN CHECKS OK")
     return 0
