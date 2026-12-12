@@ -4,5 +4,3 @@
 *.md text eol=lf
 *.yml text eol=lf
 *.txt text eol=lf
-*.command text eol=lf
-*.bat text eol=crlf

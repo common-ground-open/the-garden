@@ -48,14 +48,6 @@ The app opens with a built-in **4-step 60-second walkthrough** and **3 starter s
 
 ---
 
-## Want to Plug In an LLM Locally? (Optional `seed/` Companion)
-
-`the-garden.html` above stays **strictly air-gapped (`connect-src 'none'`)** forever. If you clone this repository and want a double-click local workspace that saves to SQLite and optionally connects **read-only** to **Local Ollama**, **LM Studio**, **OpenRouter (paste a key)**, or **OpenAI**:
-
-* Open **[`seed/`](seed/README.md)** and double-click **`Start Seed.bat`** (Windows) or **`Start Seed.command`** (macOS)—zero packages to install (Python 3.9+ stdlib only, bound strictly to `127.0.0.1`, API keys kept in RAM only).
-
----
-
 ## Run the Integrity Check
 
 No packages to install. Requires Python 3.9+ and Node 18+ (CI tests on Python 3.12 and Node 22 across Linux, macOS, and Windows):

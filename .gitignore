@@ -6,4 +6,3 @@ Thumbs.db
 *.pem
 *.priv
 *-backup.json
-seed/seed_data/
