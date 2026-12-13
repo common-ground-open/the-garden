@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-Tegu3Aei4hAu8QGnStEe3jDu0KZ2bAl5IhIx/UEymOQ='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-Y7mDY8p56kt/LQWOFQKZCLBxT8wmJh7fKMzgfeFIiUo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The Garden · Ring 0</title>
 <script>(function(){try{var t=localStorage.getItem('garden.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('garden.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
@@ -520,7 +520,7 @@ const Ed = {
         if (st.crossCheck) { this.engine = 'webcrypto'; st.engine = 'webcrypto'; }
         else st.note = 'WebCrypto disagreed with RFC 8032; using pure-JS.';
       } catch (e) { st.note = 'WebCrypto Ed25519 unavailable; using pure-JS fallback.'; }
-    } else st.note = 'Pure-JS engine forced (#engine=purejs).';
+    } else st.note = 'Pure-JS engine selected.';
     this.selftest = st; return st;
   },
   async _wcKey(seed, pub) {
@@ -849,10 +849,29 @@ function invalidatePin(pin) { pin.rev++; }
 
 /* ===================== keys + packets ===================== */
 let fallbackSeedMem = null; // used ONLY when browser lacks WebCrypto Ed25519
+async function getSeqHwm(pub) {
+  try { const m = await DB.get('seq-hwm'); return (m && typeof m === 'object' && Number.isSafeInteger(m[pub])) ? m[pub] : 0; }
+  catch { return 0; }
+}
+async function bumpSeqHwm(pub, nextSeq) {
+  try {
+    const prev = await DB.get('seq-hwm');
+    const m = (prev && typeof prev === 'object') ? { ...prev } : {};
+    if (!Number.isSafeInteger(m[pub]) || nextSeq > m[pub]) { m[pub] = nextSeq; await DB.put('seq-hwm', m); }
+  } catch { }
+}
 async function ensureKey() {
+  const existingRec = await DB.get('signing-key').catch(() => null);
+  // P0-A guard: NEVER overwrite an existing non-extractable WebCrypto key with a pure-JS seed
+  if (existingRec && existingRec.kind === 'webcrypto' && Ed.engine !== 'webcrypto') {
+    if (!S.key || S.key.pub !== existingRec.pub) S.key = { pub: existingRec.pub, created: (S.key && S.key.created) || nowISO(), storage: 'webcrypto-non-extractable' };
+    Ed.keyBlocked = 'Existing non-extractable WebCrypto key detected, but WebCrypto Ed25519 is inactive. Signing disabled to prevent key loss.';
+    return S.key;
+  }
+  Ed.keyBlocked = '';
   if (S.key && S.key.pub) {
-    // Migrate legacy plaintext seed in state -> non-extractable WebCrypto CryptoKey where supported
-    if (S.key.seed && Ed.engine === 'webcrypto') {
+    // One-time migration of legacy plaintext seed stored on boot -> non-extractable WebCrypto CryptoKey
+    if (S.key.seed && Ed.engine === 'webcrypto' && !existingRec) {
       try {
         const seedBytes = unb64u(S.key.seed), pubBytes = unb64u(S.key.pub);
         const ck = await crypto.subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', d: b64u(seedBytes), x: b64u(pubBytes), ext: false }, { name: 'Ed25519' }, false, ['sign']);
@@ -865,24 +884,31 @@ async function ensureKey() {
     }
     if (Ed.engine === 'webcrypto') {
       if (Ed.livePriv) return S.key;
-      try {
-        const rec = await DB.get('signing-key');
-        if (rec && rec.kind === 'webcrypto' && rec.key && rec.pub === S.key.pub) { Ed.livePriv = rec.key; return S.key; }
-      } catch { }
+      if (existingRec && existingRec.kind === 'webcrypto' && existingRec.key && existingRec.pub === S.key.pub) {
+        Ed.livePriv = existingRec.key; return S.key;
+      }
     } else if (fallbackSeedMem) {
       return S.key;
-    } else {
-      try {
-        const rec = await DB.get('signing-key');
-        if (rec && rec.kind === 'pure-js' && rec.seed && rec.pub === S.key.pub) { fallbackSeedMem = rec.seed; return S.key; }
-      } catch { }
-      if (S.key.seed) {
-        fallbackSeedMem = S.key.seed;
-        await DB.put('signing-key', { kind: 'pure-js', seed: S.key.seed, pub: S.key.pub }).catch(() => {});
-        S.key = { pub: S.key.pub, created: S.key.created || nowISO(), storage: 'pure-js-fallback' };
-        save({ quiet: true });
-        return S.key;
-      }
+    } else if (existingRec && existingRec.kind === 'pure-js' && existingRec.seed && existingRec.pub === S.key.pub) {
+      fallbackSeedMem = existingRec.seed; return S.key;
+    } else if (S.key.seed && !existingRec) {
+      fallbackSeedMem = S.key.seed;
+      await DB.put('signing-key', { kind: 'pure-js', seed: S.key.seed, pub: S.key.pub }).catch(() => {});
+      S.key = { pub: S.key.pub, created: S.key.created || nowISO(), storage: 'pure-js-fallback' };
+      save({ quiet: true });
+      return S.key;
+    }
+  } else if (existingRec && existingRec.pub) {
+    // Re-attach existing key if state metadata was salvaged/missing
+    if (existingRec.kind === 'webcrypto' && Ed.engine === 'webcrypto' && existingRec.key) {
+      Ed.livePriv = existingRec.key;
+      S.key = { pub: existingRec.pub, created: nowISO(), storage: 'webcrypto-non-extractable' };
+      save({ quiet: true }); return S.key;
+    }
+    if (existingRec.kind === 'pure-js' && existingRec.seed) {
+      fallbackSeedMem = existingRec.seed;
+      S.key = { pub: existingRec.pub, created: nowISO(), storage: 'pure-js-fallback' };
+      save({ quiet: true }); return S.key;
     }
   }
   if (Ed.engine === 'webcrypto') {
@@ -909,6 +935,7 @@ async function fingerprint(pubB64u) { const h = hex(await sha256(unb64u(pubB64u)
 async function signBytes(bytes) {
   if (!Ed.selftest || !Ed.selftest.rfc8032) throw new Error('Ed25519 RFC 8032 self-test failed; signing is disabled.');
   const k = await ensureKey();
+  if (Ed.keyBlocked) throw new Error(Ed.keyBlocked);
   if (Ed.engine === 'webcrypto' && Ed.livePriv) return Ed.signWithCryptoKey(Ed.livePriv, bytes);
   if (!fallbackSeedMem) throw new Error('Signing key unavailable in this browser session.');
   return Ed.sign(unb64u(fallbackSeedMem), unb64u(k.pub), bytes);
@@ -1301,13 +1328,15 @@ function exportDecision(dec) {
       }
       body.pins = pins;
       const last = S.outbox[S.outbox.length - 1];
+      const hwm = await getSeqHwm(S.key.pub);
+      const nextSeq = Math.max(S.outbox.length, hwm);
       const unsigned = {
         gp: 'grove-packet.v1',
         kind: 'decision',
         issuer: { key: kid() },
         audience: { grove: 'local-garden', ring: 0, epoch: 'e0' },
         issued_at: ctx.created,
-        chain: { seq: S.outbox.length, prev: last ? last.packet.id : null },
+        chain: { seq: nextSeq, prev: last ? last.packet.id : null },
         body,
         provenance: { authored_by: 'human', ai_assist: false, gate: 'export' }
       };
@@ -1326,14 +1355,14 @@ function exportDecision(dec) {
       return e;
     },
     async approve(d) {
+      await bumpSeqHwm(S.key.pub, d.unsigned.chain.seq + 1);
       const packet = await signDraft02(d.unsigned);
       const id = packet.id;
       const v = await verifyPacket(packet); if (!v.ok) throw new Error('Self-verification failed; nothing was written.');
-      if (S.outbox.length !== d.unsigned.chain.seq) throw new Error('Outbox changed while the gate was open; abort and retry.');
       const attachments = {}; for (const r of d.pinRefs) if (r.attachment) attachments[r.key] = { png: r.attachment.png, render: r.render, w: r.attachment.w, h: r.attachment.h, rects: r.attachment.rects };
       S.outbox.push({ packet, private: { disclosures: d.disclosures }, attachments, decId: dec.id });
       dec.exports = (dec.exports || []).concat(id); UI.sigCache.set(id, true); UI.selPacket = id;
-      toast(`Signed seq ${packet.chain.seq} → Outbox · ${shortId(id)}`);
+      toast(`Signed seq ${Number(packet.chain.seq)} → Outbox · ${shortId(id)}`);
     }
   });
 }
@@ -1496,42 +1525,48 @@ function sanitizeRect(r) {
   if (![x, y, w, h].every(Number.isSafeInteger) || x < 0 || y < 0 || w < 0 || h < 0) return null;
   return { x, y, w, h };
 }
-function sanitizeState(raw) {
+function sanitizeState(raw, opts = {}) {
+  const salvage = !!opts.salvage;
+  const rejectSeed = !!opts.rejectSeed;
   const out = fresh();
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: ['state missing or not an object'], state: out };
-  const errs = [];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: ['state missing or not an object'], dropped: 0, state: out };
+  const errs = []; let dropped = 0;
+  const failItem = msg => { errs.push(msg); dropped++; };
   const str = (v, max = 4000) => (typeof v === 'string' ? v.slice(0, max) : '');
   const intPos = (v, def = 0) => (Number.isSafeInteger(v) && v >= 0 ? v : def);
   if (!Array.isArray(raw.boards)) errs.push('state.boards must be an array');
   else for (const b of raw.boards) {
-    if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !b.id || !PNG_DATA_RE.test(b.src || '')) { errs.push('invalid board entry (must carry valid PNG data URI)'); break; }
+    if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !b.id || !PNG_DATA_RE.test(b.src || '')) { failItem('invalid board entry (must carry valid PNG data URI)'); if (!salvage) break; continue; }
     out.boards.push({ id: str(b.id, 80), name: str(b.name || 'Board', 200), w: intPos(b.w, 1), h: intPos(b.h, 1), src: b.src, scenarioId: typeof b.scenarioId === 'string' ? str(b.scenarioId, 40) : undefined, created: str(b.created || nowISO(), 40) });
   }
   out.activeBoard = typeof raw.activeBoard === 'string' && out.boards.some(b => b.id === raw.activeBoard) ? raw.activeBoard : (out.boards[0] ? out.boards[0].id : null);
   if (!Array.isArray(raw.pins)) errs.push('state.pins must be an array');
   else for (const p of raw.pins) {
     const rect = p && sanitizeRect(p.rect);
-    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || !PNG_DATA_RE.test(p.src || '') || !rect) { errs.push('invalid pin entry'); break; }
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || !PNG_DATA_RE.test(p.src || '') || !rect) { failItem('invalid pin entry'); if (!salvage) break; continue; }
     const redactions = Array.isArray(p.redactions) ? p.redactions.map(sanitizeRect).filter(Boolean) : [];
-    let burned = null;
+    let burned = null; let badBurn = false;
     if (p.burned && typeof p.burned === 'object') {
-      if (!PNG_DATA_RE.test(p.burned.png || '')) { errs.push('invalid burned PNG data URI'); break; }
-      const brects = Array.isArray(p.burned.rects) ? p.burned.rects.map(sanitizeRect).filter(Boolean) : [];
-      burned = {
-        png: p.burned.png, sha256: str(p.burned.sha256, 64), w: intPos(p.burned.w, intPos(p.w, 1)), h: intPos(p.burned.h, intPos(p.h, 1)),
-        rects: brects, fill: [0, 0, 0, 255],
-        canvasGuard: p.burned.canvasGuard && typeof p.burned.canvasGuard === 'object' ? { ok: !!p.burned.canvasGuard.ok, checked: intPos(p.burned.canvasGuard.checked), bad: intPos(p.burned.canvasGuard.bad), rects: brects.length } : { ok: false, checked: 0, bad: 0, rects: brects.length },
-        decodedGuard: p.burned.decodedGuard && typeof p.burned.decodedGuard === 'object' ? { ok: !!p.burned.decodedGuard.ok, checked: intPos(p.burned.decodedGuard.checked), bad: intPos(p.burned.decodedGuard.bad), rects: brects.length } : { ok: false, checked: 0, bad: 0, rects: brects.length },
-        keptChunks: Array.isArray(p.burned.keptChunks) ? p.burned.keptChunks.map(x => str(x, 16)) : [],
-        removedChunks: Array.isArray(p.burned.removedChunks) ? p.burned.removedChunks.map(x => str(x, 16)) : [],
-        bytes: intPos(p.burned.bytes), rev: intPos(p.burned.rev), verifiedAt: str(p.burned.verifiedAt, 40), ok: !!p.burned.ok
-      };
+      if (!PNG_DATA_RE.test(p.burned.png || '')) { failItem('invalid burned PNG data URI'); badBurn = true; if (!salvage) break; }
+      else {
+        const brects = Array.isArray(p.burned.rects) ? p.burned.rects.map(sanitizeRect).filter(Boolean) : [];
+        burned = {
+          png: p.burned.png, sha256: str(p.burned.sha256, 64), w: intPos(p.burned.w, intPos(p.w, 1)), h: intPos(p.burned.h, intPos(p.h, 1)),
+          rects: brects, fill: [0, 0, 0, 255],
+          canvasGuard: p.burned.canvasGuard && typeof p.burned.canvasGuard === 'object' ? { ok: !!p.burned.canvasGuard.ok, checked: intPos(p.burned.canvasGuard.checked), bad: intPos(p.burned.canvasGuard.bad), rects: brects.length } : { ok: false, checked: 0, bad: 0, rects: brects.length },
+          decodedGuard: p.burned.decodedGuard && typeof p.burned.decodedGuard === 'object' ? { ok: !!p.burned.decodedGuard.ok, checked: intPos(p.burned.decodedGuard.checked), bad: intPos(p.burned.decodedGuard.bad), rects: brects.length } : { ok: false, checked: 0, bad: 0, rects: brects.length },
+          keptChunks: Array.isArray(p.burned.keptChunks) ? p.burned.keptChunks.map(x => str(x, 16)) : [],
+          removedChunks: Array.isArray(p.burned.removedChunks) ? p.burned.removedChunks.map(x => str(x, 16)) : [],
+          bytes: intPos(p.burned.bytes), rev: intPos(p.burned.rev), verifiedAt: str(p.burned.verifiedAt, 40), ok: !!p.burned.ok
+        };
+      }
     }
+    if (badBurn) continue;
     out.pins.push({ id: str(p.id, 80), n: intPos(p.n, out.pins.length + 1), boardId: str(p.boardId, 80), boardName: str(p.boardName, 200), rect, w: intPos(p.w, rect.w), h: intPos(p.h, rect.h), src: p.src, redactions, rev: intPos(p.rev), burned, created: str(p.created || nowISO(), 40) });
   }
   if (!Array.isArray(raw.decisions)) errs.push('state.decisions must be an array');
   else for (const d of raw.decisions) {
-    if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !d.id) { errs.push('invalid decision entry'); break; }
+    if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !d.id) { failItem('invalid decision entry'); if (!salvage) break; continue; }
     const opts = d.options && typeof d.options === 'object' ? d.options : {};
     const ch = ['a', 'b', 'c'].includes(d.choice) ? d.choice : null;
     out.decisions.push({
@@ -1544,14 +1579,17 @@ function sanitizeState(raw) {
   }
   if (!Array.isArray(raw.outbox)) errs.push('state.outbox must be an array');
   else for (const o of raw.outbox) {
-    if (!o || typeof o !== 'object' || !o.packet || typeof o.packet !== 'object') { errs.push('invalid outbox entry'); break; }
-    const atts = {};
+    if (!o || typeof o !== 'object' || !o.packet || typeof o.packet !== 'object') { failItem('invalid outbox entry'); if (!salvage) break; continue; }
+    const pErrs = validatePacketShape(o.packet, false);
+    if (pErrs.length) { failItem('invalid outbox packet: ' + pErrs[0]); if (!salvage) break; continue; }
+    const atts = {}; let badAtt = false;
     if (o.attachments && typeof o.attachments === 'object') {
       for (const [k, a] of Object.entries(o.attachments)) {
-        if (!/^pin-\d+$/.test(k) || !a || typeof a !== 'object' || !PNG_DATA_RE.test(a.png || '')) { errs.push('invalid outbox attachment'); break; }
+        if (!/^pin-\d+$/.test(k) || !a || typeof a !== 'object' || !PNG_DATA_RE.test(a.png || '')) { failItem('invalid outbox attachment'); badAtt = true; break; }
         atts[k] = { png: a.png, render: str(a.render, 80), w: intPos(a.w, 1), h: intPos(a.h, 1), rects: Array.isArray(a.rects) ? a.rects.map(sanitizeRect).filter(Boolean) : [] };
       }
     }
+    if (badAtt) { if (!salvage) break; continue; }
     const discs = {};
     if (o.private && o.private.disclosures && typeof o.private.disclosures === 'object') {
       for (const [k, v] of Object.entries(o.private.disclosures)) if (typeof v === 'string') discs[str(k, 40)] = str(v, 8000);
@@ -1563,9 +1601,12 @@ function sanitizeState(raw) {
     if (!x || typeof x !== 'object') continue;
     out.ledger.push({ t: str(x.t || nowISO(), 40), action: str(x.action || 'gate', 40), approved: !!x.approved, ms: intPos(x.ms) });
   }
-  if (raw.key && typeof raw.key === 'object' && typeof raw.key.pub === 'string' && B64U43.test(raw.key.pub)) {
-    out.key = { pub: raw.key.pub, created: str(raw.key.created || nowISO(), 40), storage: str(raw.key.storage || 'webcrypto-non-extractable', 40) };
-    if (typeof raw.key.seed === 'string' && B64U43.test(raw.key.seed)) out.key.seed = raw.key.seed;
+  if (raw.key && typeof raw.key === 'object') {
+    if ('seed' in raw.key && rejectSeed) errs.push('backup must not contain raw private signing seed (refused to prevent foreign key adoption)');
+    if (typeof raw.key.pub === 'string' && B64U43.test(raw.key.pub)) {
+      out.key = { pub: raw.key.pub, created: str(raw.key.created || nowISO(), 40), storage: str(raw.key.storage || 'webcrypto-non-extractable', 40) };
+      if (!rejectSeed && typeof raw.key.seed === 'string' && B64U43.test(raw.key.seed)) out.key.seed = raw.key.seed;
+    }
   }
   out.compute = COMPUTE_LABEL[raw.compute] ? raw.compute : 'off';
   out.nextPin = Math.max(intPos(raw.nextPin, 1), out.pins.reduce((m, p) => Math.max(m, p.n), 0) + 1);
@@ -1576,7 +1617,7 @@ function sanitizeState(raw) {
   out.tourDismissed = !!raw.tourDismissed;
   out.tourDone = raw.tourDone && typeof raw.tourDone === 'object' ? { cite: !!raw.tourDone.cite, exported: !!raw.tourDone.exported } : { cite: false, exported: false };
   out.created = str(raw.created || nowISO(), 40);
-  return { ok: errs.length === 0, errors: errs, state: out };
+  return { ok: errs.length === 0, errors: errs, dropped, state: out };
 }
 function exportBackup() {
   Gate.open({
@@ -1607,40 +1648,54 @@ function exportBackup() {
 async function validateBackup(bk) {
   const e = [];
   if (!bk || typeof bk !== 'object' || bk.format !== 'garden-backup.v1') return ['not a garden-backup.v1 file'];
-  const san = sanitizeState(bk.state);
+  const san = sanitizeState(bk.state, { salvage: false, rejectSeed: true });
   if (!san.ok) return san.errors;
   const s = san.state;
-  if (s.key && s.key.seed) {
-    try { const pub = await Ed.publicKey(unb64u(s.key.seed)); if (b64u(pub) !== s.key.pub) e.push('key pair inconsistent'); }
-    catch { e.push('key unreadable'); }
-  }
-  let prev = null;
+  let prev = null; let lastSeq = -1;
   for (let i = 0; i < s.outbox.length; i++) {
     const p = s.outbox[i].packet;
     const sh = validatePacketShape(p, false);
     if (sh.length) { e.push(`outbox[${i}]: ${sh[0]}`); break; }
-    if (p.chain.seq !== i || p.chain.prev !== prev) { e.push(`outbox chain broken at seq ${i}`); break; }
-    if (s.key && p.issuer.key !== 'ed25519:' + s.key.pub) { e.push(`outbox seq ${i} signed by a different key than backup key`); break; }
+    if (p.chain.seq <= lastSeq || p.chain.prev !== prev) { e.push(`outbox chain broken at seq ${p.chain.seq}`); break; }
+    if (s.key && p.issuer.key !== 'ed25519:' + s.key.pub) { e.push(`outbox seq ${p.chain.seq} signed by a different key than backup key`); break; }
     const v = await verifyPacket(p);
-    if (!v.ok) { e.push(`outbox seq ${i} does not verify`); break; }
-    prev = p.id;
+    if (!v.ok) { e.push(`outbox seq ${p.chain.seq} does not verify`); break; }
+    prev = p.id; lastSeq = p.chain.seq;
   }
   return e;
 }
 function startRestore(text) {
   let bk; try { bk = parseStrictJson(text); } catch (e) { toast('Backup rejected: ' + e.message, 'bad'); return; }
-  const san = sanitizeState(bk && bk.state);
+  const san = sanitizeState(bk && bk.state, { salvage: false, rejectSeed: true });
   const s = san.state;
+  const sameKey = !!(S.key && s.key && S.key.pub === s.key.pub);
   Gate.open({
     action: 'restore', title: 'Restore garden from backup', intro: 'Replaces everything in this browser with the validated backup’s contents.',
     guards: ['schema', 'backup-recent'],
-    async build() { return { kind: 'restore', backup: bk, sanitized: s, preview: `format: ${String(bk.format || '')}\nexported: ${String(bk.exported || '')}\nboards: ${s.boards.length} · pins: ${s.pins.length} · decisions: ${s.decisions.length} · packets: ${s.outbox.length}` }; },
-    effects() { return [`Replaces ${S.pins.length} pin(s), ${S.decisions.length} decision(s) and ${S.outbox.length} packet(s) with the backup’s ${s.pins.length}, ${s.decisions.length} and ${s.outbox.length}.`, 'Generates a fresh device signing key if the backup does not match this browser’s existing non-extractable key (prevents RFC-0001 seq reuse).', 'Writes to IndexedDB in this browser only.']; },
+    async build() {
+      const hwm = S.key ? await getSeqHwm(S.key.pub) : 0;
+      const backupNext = s.outbox.length ? (s.outbox[s.outbox.length - 1].packet.chain.seq + 1) : 0;
+      const isRollback = sameKey && backupNext < hwm;
+      return { kind: 'restore', backup: bk, sanitized: s, isRollback, sameKey,
+        preview: `format: ${String(bk.format || '')}\nexported: ${String(bk.exported || '')}\nbackup key: ${s.key ? 'ed25519:' + s.key.pub : 'none'}${sameKey ? ' (matches this browser)' : ' (DIFFERENT key — fresh device key will be generated)'}\nboards: ${s.boards.length} · pins: ${s.pins.length} · decisions: ${s.decisions.length} · packets: ${s.outbox.length}` };
+    },
+    effects(d) {
+      const keyLine = d.isRollback
+        ? 'Rollback detected (this backup has fewer packets than this browser already signed): rotates to a FRESH device key to prevent RFC-0001 seq reuse.'
+        : d.sameKey
+          ? 'Backup key matches this browser’s existing non-extractable key (no rollback detected).'
+          : 'WARNING: Backup comes from a different key — this browser will generate a FRESH local device key instead of adopting any foreign key.';
+      return [`Replaces ${S.pins.length} pin(s), ${S.decisions.length} decision(s) and ${S.outbox.length} packet(s) with the backup’s ${s.pins.length}, ${s.decisions.length} and ${s.outbox.length}.`, keyLine, 'Writes to IndexedDB in this browser only.'];
+    },
     async approve(d) {
-      const keepExistingKey = S.key && d.sanitized.key && S.key.pub === d.sanitized.key.pub;
+      const keepKey = d.sameKey && !d.isRollback;
       S = d.sanitized;
-      if (!keepExistingKey && !(S.key && S.key.seed)) { S.key = null; Ed.livePriv = null; fallbackSeedMem = null; }
-      resetUI(); await ensureKey(); await flushSave(); await refreshKeyInfo(); toast('Garden restored from validated backup.');
+      if (!keepKey) {
+        S.key = null; Ed.livePriv = null; fallbackSeedMem = null;
+        await DB.put('signing-key', null).catch(() => {});
+      }
+      resetUI(); await ensureKey(); await flushSave(); await refreshKeyInfo();
+      toast(keepKey ? 'Garden restored from validated backup.' : 'Garden restored with a fresh local device key (prevents foreign key adoption / seq forks).');
     }
   });
 }
@@ -1881,7 +1936,7 @@ function roomDecisions() {
      <div class="row" style="margin:.9rem 0 .4rem"><label class="eyebrow" for="dr" style="margin:0">Rationale</label><span class="badge warn">Withheld by default</span></div>
      <textarea id="dr" data-field="rationale" rows="4" placeholder="Why? Optional. Leaves only as a salted SHA-256 commitment unless you disclose it at the gate.">${esc(d.rationale)}</textarea>
      <div class="row" style="margin-top:.9rem"><button class="btn primary" data-act="export-dec" ${d.choice ? '' : 'disabled title="Choose option a, b, or c first"'}>Send to Outbox…</button><span class="small muted">${d.choice ? 'Opens the Consent Gate.' : 'Choose a, b or c first.'}</span></div>
-     ${exported.length ? `<p class="small muted" style="margin-top:.6rem">Exported as ${exported.map(o => `<span class="mono">seq ${o.packet.chain ? o.packet.chain.seq : o.packet.seq}</span>`).join(', ')}.</p>` : ''}
+     ${exported.length ? `<p class="small muted" style="margin-top:.6rem">Exported as ${exported.map(o => `<span class="mono">seq ${Number(o.packet.chain ? o.packet.chain.seq : o.packet.seq)}</span>`).join(', ')}.</p>` : ''}
    </section></div>`;
 }
 function inspDecisions() {
@@ -1947,7 +2002,7 @@ function inspOutbox() {
   else {
     const p = o.packet, sv = UI.sigCache.get(p.id), withheld = Object.keys(o.private.disclosures || {}), seq = p.chain ? p.chain.seq : p.seq, prev = p.chain ? p.chain.prev : p.prev, ts = p.issued_at || p.created;
     html = `<section><div class="insp-h"><h2>Packet seq ${seq}</h2><span class="badge ${sv ? 'ok' : sv === false ? 'bad' : ''}">${sv ? 'Signature ✓' : sv === false ? 'Signature ✗' : 'checking…'}</span></div>
-      <dl class="kv"><dt>id</dt><dd class="mono">${esc(p.id)}</dd><dt>prev</dt><dd class="mono">${esc(prev || 'none (genesis)')}</dd><dt>issued_at</dt><dd>${esc(ts)}</dd><dt>choice</dt><dd>${('choice' in p.body) ? esc(p.body.choice) : '[withheld]'}</dd><dt>pins</dt><dd>${p.body.pins.length} burned-in render(s)</dd><dt>withheld</dt><dd>${withheld.length ? esc(withheld.join(', ')) : 'none'}</dd></dl>
+      <dl class="kv"><dt>id</dt><dd class="mono">${esc(p.id)}</dd><dt>prev</dt><dd class="mono">${esc(prev || 'none (genesis)')}</dd><dt>issued_at</dt><dd>${esc(ts)}</dd><dt>choice</dt><dd>${('choice' in p.body) ? esc(p.body.choice) : '[withheld]'}</dd><dt>pins</dt><dd>${Number(p.body.pins.length)} flat PNG render(s)</dd><dt>withheld</dt><dd>${withheld.length ? esc(withheld.join(', ')) : 'none'}</dd></dl>
       <details><summary>Signed envelope (RFC-0001 Draft 0.2 JSON)</summary><pre class="json">${esc(JSON.stringify(p, null, 2))}</pre></details>
       <div class="row" style="margin-top:.6rem"><button class="btn" data-act="dl-packet">Download packet (.json)</button>${Object.keys(o.attachments || {}).length ? '<button class="btn" data-act="dl-packet-full">With PNGs</button>' : ''}</div></section>
      <section><h2 class="eyebrow">Selective disclosure</h2>
@@ -1974,11 +2029,15 @@ async function verifyVisibleSigs() {
   sigRun = false; if (changed && UI.room === 'outbox') render();
 }
 async function verifyChain() {
-  let prev = null;
+  let prev = null; let lastSeq = -1;
+  const activeKey = S.key ? kid() : '';
   for (let i = 0; i < S.outbox.length; i++) {
     const p = S.outbox[i].packet; const v = await verifyPacket(p); UI.sigCache.set(p.id, v.ok);
-    if (!p.chain || p.chain.seq !== i) return { ok: false, err: `seq ${i} out of order` }; if (p.chain.prev !== prev) return { ok: false, err: `seq ${i} prev link broken` };
-    if (!v.ok) return { ok: false, err: `seq ${i} ${v.idOk ? 'signature' : 'id'} invalid` }; prev = p.id;
+    if (!p.chain || !Number.isSafeInteger(p.chain.seq) || p.chain.seq <= lastSeq) return { ok: false, err: `seq at index ${i} out of order` };
+    if (p.chain.prev !== prev) return { ok: false, err: `seq ${p.chain.seq} prev link broken` };
+    if (!v.ok) return { ok: false, err: `seq ${p.chain.seq} ${v.idOk ? 'signature' : 'id'} invalid` };
+    if (activeKey && p.issuer && p.issuer.key !== activeKey) return { ok: false, err: `seq ${p.chain.seq} signed by a different key than your active key` };
+    prev = p.id; lastSeq = p.chain.seq;
   }
   return { ok: true, n: S.outbox.length };
 }
@@ -2020,11 +2079,11 @@ function toggleAiModal(open, keepRet) {
   root.innerHTML = `<div class="scrim" data-act="ai-close"><div class="gate" role="dialog" aria-modal="true" aria-labelledby="aiModalT" tabindex="-1" id="aiBox">
     <div class="gate-h"><span class="mark" aria-hidden="true">⇄</span><div><div class="eyebrow" style="margin:0">Offline · Zero Network · Zero API Keys</div><h2 id="aiModalT">Use The Garden with Any AI</h2><p class="small muted">Works alongside ChatGPT, Claude, Gemini, or local Ollama — without handing any model your raw files or signing key.</p></div></div>
     <div class="gate-b">
-      <div class="note"><strong>Why there is no API key box here:</strong> This file sets a strict browser <span class="mono">Content-Security-Policy</span> (<span class="mono">default-src 'none'; connect-src 'none'</span>) so scripts cannot make fetch/XHR requests, and stores signing keys as non-extractable WebCrypto <span class="mono">CryptoKey</span> objects where supported. See <span class="mono">SECURITY.md</span> for browser origin-sharing limits (<span class="mono">file://</span> and shared hosting origins).</div>
+      <div class="note"><strong>Why there is no API key box here:</strong> This file sets a strict browser <span class="mono">Content-Security-Policy</span> (<span class="mono">default-src 'none'; connect-src 'none'</span>) so scripts cannot make fetch/XHR requests. Where supported, keys are non-extractable WebCrypto handles (blocking raw byte export, though same-origin pages can still invoke <span class="mono">sign()</span> — see <span class="mono">SECURITY.md</span> for <span class="mono">file://</span> and shared-origin guidance).</div>
       <div class="step"><span class="n">1</span><h3>Prompt destination tag (metadata only)</h3><span class="tiny muted">Stamped in <span class="mono">gp-render-v1</span> headers</span></div>
       <div class="radio-row" role="radiogroup" aria-label="Prompt destination tag">${PROMPT_MODES.map(([v, l, h]) => `<label><input type="radio" name="aimode" data-act="compute" value="${v}" ${S.compute === v ? 'checked' : ''}><span><strong>${esc(l)}</strong><br><span class="small muted">${esc(h)}</span></span></label>`).join('')}</div>
       <div class="step"><span class="n">2</span><h3>Copy a clean prompt for your AI</h3></div>
-      <p class="small muted">${hasPkt ? `Latest signed packet: <span class="mono">seq ${latest.chain.seq}</span> (${esc(shortId(latest.id))}). Withheld fields stay <span class="mono">[withheld]</span>.` : 'Sign a decision in Room 2 first so your Outbox has a clean, redacted packet ready to copy.'}</p>
+      <p class="small muted">${hasPkt ? `Latest signed packet: <span class="mono">seq ${Number(latest.chain.seq)}</span> (${esc(shortId(latest.id))}). Withheld fields stay <span class="mono">[withheld]</span>.` : 'Sign a decision in Room 2 first so your Outbox has a clean, redacted packet ready to copy.'}</p>
       <div class="row" style="margin-top:.5rem">${hasPkt ? `<button class="btn primary" data-act="ai-copy-latest">Copy Clean AI Prompt…</button>` : `<button class="btn primary" data-act="ai-go-dec">Open Decisions &amp; sign a sample →</button>`}</div>
       <div class="step"><span class="n">3</span><h3>Paste the AI's reply back to catch hallucinations</h3></div>
       <p class="small muted">Paste your LLM's answer into the Outbox Citation Checker to mechanically verify every <span class="mono">gp1:sha256:…</span> packet ID it cites.</p>
@@ -2230,17 +2289,25 @@ window.addEventListener('pagehide', () => { flushSave().catch(() => {}); });
   renderTop();
   if (!(window.crypto && crypto.subtle)) { document.body.innerHTML = '<p style="padding:2rem">This browser does not expose WebCrypto here. Open the file directly from disk (file://) in a current Chromium, Edge or Firefox.</p>'; return; }
   const idb = await DB.open(); UI.storage = idb ? 'IndexedDB' : 'memory only — will not persist';
+  let bootDropped = 0;
   try {
     const saved = await DB.get('state');
     if (saved && saved.v === 1) {
-      const san = sanitizeState(saved);
-      if (san.ok) S = san.state;
+      const san = sanitizeState(saved, { salvage: true, rejectSeed: false });
+      S = san.state;
+      bootDropped = san.dropped || 0;
     }
   } catch { }
-  await Ed.init(/engine=purejs/.test(location.hash));
+  await Ed.init(false);
   await ensureKey(); await refreshKeyInfo();
+  if (S.key && S.outbox.length) {
+    const maxSeq = S.outbox.reduce((m, o) => (o.packet && o.packet.issuer && o.packet.issuer.key === kid() && o.packet.chain) ? Math.max(m, o.packet.chain.seq + 1) : m, 0);
+    if (maxSeq > 0) await bumpSeqHwm(S.key.pub, maxSeq);
+  }
   UI.boot = { ok: true, engine: Ed.engine, selftest: Ed.selftest };
   render();
+  if (bootDropped > 0) toast(`Recovered local state on boot (${bootDropped} malformed record(s) skipped; signing key preserved).`, 'warn');
+  if (Ed.keyBlocked) toast(Ed.keyBlocked, 'bad');
   document.documentElement.dataset.ready = '1';
 })();
 

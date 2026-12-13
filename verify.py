@@ -3,10 +3,12 @@
 """Cross-platform, zero-dependency static integrity verifier for The Garden.
 
 SECURITY DESIGN: This script NEVER executes JavaScript from `the-garden.html`.
-It parses real HTML with Python's `html.parser.HTMLParser` (so commented-out
-tags are ignored), checks every Content-Security-Policy directive token-by-token,
-syntax-checks inline scripts with `node --check` only, checks for external URLs,
-and verifies published SHA-256 digests in `RELEASE-HASHES.md`.
+It parses real HTML with Python's `html.parser.HTMLParser` (ignoring comments),
+rejects duplicate attributes and HTML5 parser differentials (CSP outside <head>,
+inside <template>/<noscript>, or using non-ASCII whitespace like NBSP), checks
+every CSP directive token-by-token, syntax-checks inline scripts with
+`node --check` only, checks for external URLs, and verifies published SHA-256
+digests in `RELEASE-HASHES.md`.
 """
 
 from __future__ import annotations
@@ -24,8 +26,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 SHA256_TOKEN_RE = re.compile(r"^'sha256-[A-Za-z0-9+/]{43}='$")
+ASCII_WS_RE = re.compile(r"[ \t\r\n\f]+")
 URL_ATTRS = {"href", "src", "action", "formaction", "poster", "data", "xlink:href"}
 ALLOWED_NS_PREFIXES = ("http://www.w3.org/",)
+HEAD_ELEMENTS = {"title", "base", "link", "meta", "style", "script", "noscript", "template"}
+VOID_ELEMENTS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 REQUIRED_EXACT_DIRECTIVES: dict[str, list[str]] = {
     "default-src": ["'none'"],
@@ -43,21 +48,47 @@ REQUIRED_EXACT_DIRECTIVES: dict[str, list[str]] = {
 
 
 class GardenHTMLParser(HTMLParser):
-    """Real HTML parser — ignores comments and collects active meta/script/attr nodes."""
+    """Strict HTML5-aligned parser — tracks <head>/<body>/<template>/<noscript> and rejects duplicate attrs."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=False)
         self.csp_metas: list[str] = []
+        self.misplaced_csp: list[str] = []
         self.refresh_metas: list[str] = []
+        self.dup_attrs: list[tuple[str, str]] = []
         self.scripts: list[tuple[dict[str, str | None], str]] = []
         self.attr_urls: list[tuple[str, str, str]] = []
+        self._in_head = False
+        self._body_started = False
+        self._inert_depth = 0  # inside <template> or <noscript>
         self._in_script = False
         self._script_attrs: dict[str, str | None] = {}
         self._script_chunks: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         t = tag.lower()
-        amap = {k.lower(): v for k, v in attrs}
+        # HTML5 spec keeps the FIRST occurrence of duplicate attributes; record duplicates so we fail closed.
+        amap: dict[str, str | None] = {}
+        for k, v in attrs:
+            kl = k.lower()
+            if kl in amap:
+                self.dup_attrs.append((t, kl))
+            else:
+                amap[kl] = v
+
+        if t == "head" and not self._body_started:
+            self._in_head = True
+        elif t == "body":
+            self._in_head = False
+            self._body_started = True
+        elif self._in_head and self._inert_depth == 0 and t not in HEAD_ELEMENTS and t != "html":
+            # HTML5 implicitly closes <head> when non-head content appears
+            self._in_head = False
+            self._body_started = True
+
+        if t in ("template", "noscript"):
+            self._inert_depth += 1
+
         for k, v in amap.items():
             if not v:
                 continue
@@ -67,11 +98,15 @@ class GardenHTMLParser(HTMLParser):
                 and not any(val.startswith(p) for p in ALLOWED_NS_PREFIXES)
             ):
                 self.attr_urls.append((t, k, val))
+
         if t == "meta":
             he = (amap.get("http-equiv") or "").strip().lower()
             content = amap.get("content") or ""
             if he == "content-security-policy":
-                self.csp_metas.append(content)
+                if self._in_head and not self._body_started and self._inert_depth == 0:
+                    self.csp_metas.append(content)
+                else:
+                    self.misplaced_csp.append(content)
             elif he == "refresh":
                 self.refresh_metas.append(content)
         elif t == "script":
@@ -82,9 +117,18 @@ class GardenHTMLParser(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._in_script:
             self._script_chunks.append(data)
+        elif self._in_head and self._inert_depth == 0 and data.strip(" \t\r\n\f"):
+            # Non-whitespace text inside <head> implicitly starts <body> in HTML5
+            self._in_head = False
+            self._body_started = True
 
     def handle_endtag(self, tag: str) -> None:
-        if tag.lower() == "script" and self._in_script:
+        t = tag.lower()
+        if t == "head":
+            self._in_head = False
+        elif t in ("template", "noscript") and self._inert_depth > 0:
+            self._inert_depth -= 1
+        elif t == "script" and self._in_script:
             self.scripts.append((self._script_attrs, "".join(self._script_chunks)))
             self._in_script = False
             self._script_attrs = {}
@@ -92,12 +136,17 @@ class GardenHTMLParser(HTMLParser):
 
 
 def parse_csp(raw: str) -> dict[str, list[str]]:
+    # CSP grammar only allows ASCII whitespace (SP, HTAB, LF, FF, CR) and printable ASCII (0x21-0x7E)
+    for ch in raw:
+        o = ord(ch)
+        if not (ch in " \t\r\n\f" or 0x21 <= o <= 0x7E):
+            raise SystemExit(f"FAILED: CSP contains non-ASCII or control character U+{o:04X}")
     directives: dict[str, list[str]] = {}
     for part in raw.split(";"):
-        part = part.strip()
+        part = part.strip(" \t\r\n\f")
         if not part:
             continue
-        tokens = part.split()
+        tokens = ASCII_WS_RE.split(part)
         name = tokens[0].lower()
         if name in directives:
             raise SystemExit(f"FAILED: duplicate CSP directive: {name}")
@@ -115,10 +164,14 @@ def check_the_garden(node: str) -> int:
     parser.feed(text)
     parser.close()
 
+    if parser.dup_attrs:
+        raise SystemExit(f"FAILED: {app.name} contains duplicate HTML attributes: {parser.dup_attrs[:5]}")
     if parser.refresh_metas:
         raise SystemExit(f"FAILED: {app.name} must not contain <meta http-equiv='refresh'>")
+    if parser.misplaced_csp:
+        raise SystemExit(f"FAILED: {app.name} contains CSP <meta> outside active <head> (or inside <template>/<noscript>)")
     if len(parser.csp_metas) != 1:
-        raise SystemExit(f"FAILED: {app.name} must contain exactly 1 active CSP <meta> tag (found {len(parser.csp_metas)})")
+        raise SystemExit(f"FAILED: {app.name} must contain exactly 1 active <head> CSP <meta> tag (found {len(parser.csp_metas)})")
     if parser.attr_urls:
         raise SystemExit(f"FAILED: {app.name} contains disallowed external/JS attribute URLs: {parser.attr_urls[:5]}")
 
@@ -176,10 +229,12 @@ def check_index_html() -> None:
     parser = GardenHTMLParser()
     parser.feed(text)
     parser.close()
+    if parser.dup_attrs:
+        raise SystemExit(f"FAILED: index.html contains duplicate HTML attributes: {parser.dup_attrs[:5]}")
     if parser.scripts:
         raise SystemExit("FAILED: index.html must not contain <script> elements")
-    if len(parser.csp_metas) != 1:
-        raise SystemExit(f"FAILED: index.html must contain exactly 1 active CSP <meta> tag (found {len(parser.csp_metas)})")
+    if parser.misplaced_csp or len(parser.csp_metas) != 1:
+        raise SystemExit(f"FAILED: index.html must contain exactly 1 active <head> CSP <meta> tag")
     csp = parse_csp(parser.csp_metas[0])
     if csp.get("default-src") != ["'none'"] or csp.get("base-uri") != ["'none'"]:
         raise SystemExit(f"FAILED: index.html CSP weakened: {csp}")
@@ -231,7 +286,7 @@ def main() -> int:
     if not args.skip_release_hash:
         check_release_hashes()
 
-    print(f"OK: the-garden.html ({n_scripts} inline script(s), HTMLParser CSP token-locked, syntax-only node --check, 0 external URLs)")
+    print(f"OK: the-garden.html ({n_scripts} inline script(s), strict HTML5 CSP token-locked, syntax-only node --check, 0 external URLs)")
     print("ALL THE GARDEN CHECKS OK")
     return 0
 
