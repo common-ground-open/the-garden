@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-Y7mDY8p56kt/LQWOFQKZCLBxT8wmJh7fKMzgfeFIiUo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-EFayvTsGmqBnew1IzbdifaiOAY/pvB0n43153AFt7tE='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The Garden · Ring 0</title>
 <script>(function(){try{var t=localStorage.getItem('garden.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('garden.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
@@ -262,6 +262,9 @@ details.rail-sec>summary::-webkit-details-marker{display:none}
 details.rail-sec>summary::after{content:'▸';margin-left:auto;color:var(--muted);font-size:.8125rem}
 details.rail-sec[open]>summary::after{content:'▾'}
 details.rail-sec .rail-body{margin-top:.55rem}
+.tg-field{margin-top:.45rem}
+.tg-field label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.2rem}
+.tg-field input,.tg-field select{width:100%;font-size:.8125rem;padding:.35rem .5rem}
 
 @media (max-width:1000px){
   body{overflow:auto}
@@ -586,8 +589,17 @@ const DB = {
 };
 
 /* ===================== state ===================== */
-const fresh = () => ({ v: 1, boards: [], activeBoard: null, pins: [], decisions: [], outbox: [], ledger: [], key: null, compute: 'off', nextPin: 1, nextDec: 1, lastBackupAt: null, lastChangeAt: null, lastRenderIds: [], tourDismissed: false, tourDone: { cite: false, exported: false }, created: nowISO() });
+const DEFAULT_TARGET_GROVE = () => ({ grove: 'local-garden', ring: 0, epoch: 'e0' });
+const fresh = () => ({ v: 1, boards: [], activeBoard: null, pins: [], decisions: [], outbox: [], ledger: [], key: null, compute: 'off', targetGrove: DEFAULT_TARGET_GROVE(), nextPin: 1, nextDec: 1, lastBackupAt: null, lastChangeAt: null, lastRenderIds: [], tourDismissed: false, tourDone: { cite: false, exported: false }, created: nowISO() });
 let S = fresh();
+function getTargetGrove() {
+  const t = S.targetGrove && typeof S.targetGrove === 'object' ? S.targetGrove : DEFAULT_TARGET_GROVE();
+  const grove = (typeof t.grove === 'string' && t.grove.trim()) ? t.grove.trim().normalize('NFC').slice(0, 120) : 'local-garden';
+  const ring = Number.isSafeInteger(t.ring) && t.ring >= 0 && t.ring <= 3 ? t.ring : 0;
+  const epoch = (typeof t.epoch === 'string' && t.epoch.trim()) ? t.epoch.trim().normalize('NFC').slice(0, 64) : 'e0';
+  return { grove, ring, epoch };
+}
+const isCustomGrove = (t = getTargetGrove()) => t.grove !== 'local-garden' || t.ring !== 0 || t.epoch !== 'e0';
 const UI = { room: 'pinboard', mode: 'interact', view: 'board', selPin: null, selDec: null, selPacket: null, picked: new Set(), drag: null,
   lastRender: '', cite: null, aiReply: '', bundle: null, bundleVerify: null, verifyPaste: '', verifyResult: null,
   sigCache: new Map(), chain: null, discloseFields: new Set(), recipient: '', boot: null, storage: 'IndexedDB', undo: null, modalRet: null };
@@ -1007,7 +1019,23 @@ function validatePacketShape(p, unsigned) {
   const ch = p.chain;
   if (!ch || typeof ch !== 'object' || Object.keys(ch).sort().join() !== 'prev,seq' || !Number.isSafeInteger(ch.seq) || ch.seq < 0 || !(ch.seq === 0 ? ch.prev === null : ID_RE.test(ch.prev || ''))) e.push('chain must have {seq >= 0, prev: null | gp1:sha256}');
   const pr = p.provenance;
-  if (!pr || typeof pr !== 'object' || !pr.authored_by || typeof pr.ai_assist !== 'boolean' || !pr.gate) e.push('provenance must have {authored_by, ai_assist, gate}');
+  if (!pr || typeof pr !== 'object' || Array.isArray(pr) || !['human', 'adapter'].includes(pr.authored_by)) {
+    e.push('provenance.authored_by must be "human" or "adapter"');
+  } else {
+    for (const k of Object.keys(pr)) if (!['authored_by', 'gate', 'ai_assist'].includes(k)) e.push(`unexpected provenance field "${k}"`);
+    if ('gate' in pr) {
+      const g = pr.gate;
+      if (!g || typeof g !== 'object' || Array.isArray(g) || g.outcome !== 'approve' || !['per_item', 'standing'].includes(g.consent) || Object.keys(g).some(k => !['outcome', 'consent'].includes(k))) {
+        e.push('provenance.gate must be {outcome: "approve", consent: "per_item"|"standing"}');
+      }
+    }
+    if ('ai_assist' in pr) {
+      const a = pr.ai_assist;
+      if (!a || typeof a !== 'object' || Array.isArray(a) || !['none', 'local', 'zdr_cloud'].includes(a.mode) || !['draft', 'summary', 'redaction_suggestion', 'none'].includes(a.role) || ('model' in a && typeof a.model !== 'string') || Object.keys(a).some(k => !['mode', 'model', 'role'].includes(k))) {
+        e.push('provenance.ai_assist must be {mode, role, model?}');
+      }
+    }
+  }
   if (!unsigned) {
     if (!ID_RE.test(p.id || '')) e.push('id must be gp1:sha256:<64 hex>');
     if (!p.sig || typeof p.sig !== 'object' || Object.keys(p.sig).sort().join() !== 'alg,value' || p.sig.alg !== 'Ed25519' || !B64U86.test(p.sig.value || '')) {
@@ -1021,35 +1049,41 @@ function validatePacketShape(p, unsigned) {
     }
   }
   const b = p.body;
-  if (!b || typeof b !== 'object') { e.push('body missing'); return e; }
-  const bodyAllowed = ['question', 'options', 'choice', 'rationale', 'pins', '_sd'];
+  if (!b || typeof b !== 'object' || Array.isArray(b)) { e.push('body missing'); return e; }
+  const bodyAllowed = ['question', 'options', 'chosen', 'decided_at', 'rationale', 'pins', 'note', '_sd'];
   for (const k of Object.keys(b)) if (!bodyAllowed.includes(k)) e.push(`unexpected body field "${k}"`);
   if ('_sd' in b) checkSdArr(b._sd, 'body._sd', e);
   const strCheck = (v, name, required) => { if (typeof v !== 'string') e.push(`${name} must be a string`); else if (required && !v.trim()) e.push(`${name} is empty`); else if (v.length > 4000) e.push(`${name} exceeds 4000 chars`); };
   if ('question' in b) strCheck(b.question, 'question', true);
   else if (!('_sd' in b)) e.push('question missing');
-  if (!b.options || typeof b.options !== 'object') e.push('options missing');
+  if (!b.options || typeof b.options !== 'object' || Array.isArray(b.options)) e.push('options missing');
   else {
     for (const k of Object.keys(b.options)) if (!['a', 'b', 'c', '_sd'].includes(k)) e.push(`unexpected options field "${k}"`);
     if ('_sd' in b.options) checkSdArr(b.options._sd, 'body.options._sd', e);
     for (const k of ['a', 'b', 'c']) if (k in b.options) strCheck(b.options[k], 'options.' + k, false);
   }
-  if ('choice' in b) {
-    if (!['a', 'b', 'c'].includes(b.choice)) e.push('choice must be a, b or c (press a / b / c)');
-    else if (b.options && (b.choice in b.options) && typeof b.options[b.choice] === 'string' && !b.options[b.choice].trim()) e.push(`chosen option ${b.choice} has no text`);
-  } else if (!('_sd' in b)) e.push('choice missing (press a / b / c)');
+  if ('chosen' in b) {
+    if (!['a', 'b', 'c'].includes(b.chosen)) e.push('chosen must be a, b or c (press a / b / c)');
+    else if (b.options && (b.chosen in b.options) && typeof b.options[b.chosen] === 'string' && !b.options[b.chosen].trim()) e.push(`chosen option ${b.chosen} has no text`);
+  } else if (!('_sd' in b)) e.push('chosen missing (press a / b / c)');
+  if ('decided_at' in b) {
+    if (!isGpTimeV1(b.decided_at || '')) e.push('decided_at must be a valid gp-time-v1 UTC timestamp');
+  } else if (!('_sd' in b)) e.push('decided_at missing');
   if ('rationale' in b) strCheck(b.rationale, 'rationale', false);
+  if ('note' in b) strCheck(b.note, 'note', false);
   const hasSd = ('_sd' in b) || (b.options && '_sd' in b.options);
   if (hasSd) { if (!p.sd || p.sd.alg !== 'sha-256' || Object.keys(p.sd).join() !== 'alg') e.push('sd must be {"alg":"sha-256"} when _sd is present'); }
   else if ('sd' in p && (!p.sd || p.sd.alg !== 'sha-256' || Object.keys(p.sd).join() !== 'alg')) e.push('sd must be {"alg":"sha-256"}');
-  if (!Array.isArray(b.pins)) e.push('pins must be an array');
-  else b.pins.forEach((pp, i) => {
-    if (!pp || typeof pp !== 'object') { e.push(`pins[${i}] is not an object`); return; }
-    if (Object.keys(pp).sort().join() !== 'h,pin,redactions,render,w') e.push(`pins[${i}] has unexpected fields`);
-    if (!/^pin-\d+$/.test(pp.pin || '')) e.push(`pins[${i}].pin malformed`);
-    if (!/^sha256:[0-9a-f]{64}$/.test(pp.render || '')) e.push(`pins[${i}] has no burned render`);
-    if (![pp.w, pp.h, pp.redactions].every(Number.isSafeInteger)) e.push(`pins[${i}] sizes must be integers`);
-  });
+  if ('pins' in b) {
+    if (!Array.isArray(b.pins)) e.push('pins must be an array');
+    else b.pins.forEach((pp, i) => {
+      if (!pp || typeof pp !== 'object') { e.push(`pins[${i}] is not an object`); return; }
+      if (Object.keys(pp).sort().join() !== 'h,pin,redactions,render,w') e.push(`pins[${i}] has unexpected fields`);
+      if (!/^pin-\d+$/.test(pp.pin || '')) e.push(`pins[${i}].pin malformed`);
+      if (!/^sha256:[0-9a-f]{64}$/.test(pp.render || '')) e.push(`pins[${i}] has no burned render`);
+      if (![pp.w, pp.h, pp.redactions].every(Number.isSafeInteger)) e.push(`pins[${i}] sizes must be integers`);
+    });
+  }
   return e;
 }
 
@@ -1277,9 +1311,9 @@ document.addEventListener('input', e => { if (e.target.id === 'gateConfirm' && G
 const DEC_FIELDS = [
   { key: 'question', label: 'Question', disclosed: true }, { key: 'options.a', label: 'Option a', disclosed: true },
   { key: 'options.b', label: 'Option b', disclosed: true }, { key: 'options.c', label: 'Option c', disclosed: true },
-  { key: 'choice', label: 'Choice', disclosed: true }, { key: 'rationale', label: 'Rationale', disclosed: false }
+  { key: 'chosen', label: 'Chosen option', disclosed: true }, { key: 'rationale', label: 'Rationale', disclosed: false }
 ];
-const getField = (d, k) => k.startsWith('options.') ? d.options[k.slice(8)] : d[k];
+const getField = (d, k) => k === 'chosen' ? (d.choice || '') : (k.startsWith('options.') ? d.options[k.slice(8)] : d[k]);
 async function makeDisclosure(saltB, name, value) {
   const normVal = typeof value === 'string' ? value.normalize('NFC') : value;
   const disc = b64u(canonBytes([b64u(saltB), String(name).normalize('NFC'), normVal]));
@@ -1294,9 +1328,12 @@ function padSd(realList, ctx, bucket) {
 }
 function exportDecision(dec) {
   if (!dec) return;
+  const tg = getTargetGrove();
+  const customGrove = isCustomGrove(tg);
   Gate.open({
     action: 'export', title: `Send decision D${Number(dec.n)} to the Outbox`, intro: 'Builds an RFC-0001 Draft 0.2 grove-packet.v1 envelope, signs it with your local Ed25519 key, and appends it to your export chain.',
     fields: DEC_FIELDS, guards: ['schema', 'secret-lint', 'pins-burned-in', 'unredacted-pins', 'no-local-uris', 'no-unsalted-hashes'],
+    extra: customGrove ? () => `<div class="coach" role="note" style="margin-top:.7rem"><strong>Target Grove audience:</strong> This packet will be addressed to <span class="mono">${esc(tg.grove)}</span> · Ring <strong>${tg.ring}</strong> · Epoch <span class="mono">${esc(tg.epoch)}</span>. Reset Target Grove in the left rail to sign for Personal (Ring 0).</div>` : null,
     async build(ctx) {
       await ensureKey();
       const val = k => String(k in ctx.over ? ctx.over[k] : (getField(dec, k) ?? '')).normalize('NFC');
@@ -1304,8 +1341,8 @@ function exportDecision(dec) {
       const bodySd = [], optSd = [];
       const body = { options: {} };
       const addField = async (k, container, fieldName, sdList) => {
-        const v = k === 'choice' ? (dec.choice || '') : val(k);
-        if (ctx.disclose[k]) { if (k !== 'choice') leaving.push({ field: k, value: v }); container[fieldName] = v; return; }
+        const v = k === 'chosen' ? (dec.choice || '') : val(k);
+        if (ctx.disclose[k]) { if (k !== 'chosen') leaving.push({ field: k, value: v }); container[fieldName] = v; return; }
         if (!ctx.salts[k]) ctx.salts[k] = randBytes(16);
         const { disc, sd } = await makeDisclosure(ctx.salts[k], fieldName, v);
         disclosures[k] = disc; saltBits[k] = ctx.salts[k].length * 8;
@@ -1315,7 +1352,8 @@ function exportDecision(dec) {
       await addField('options.a', body.options, 'a', optSd);
       await addField('options.b', body.options, 'b', optSd);
       await addField('options.c', body.options, 'c', optSd);
-      await addField('choice', body, 'choice', bodySd);
+      await addField('chosen', body, 'chosen', bodySd);
+      body.decided_at = ctx.created;
       await addField('rationale', body, 'rationale', bodySd);
       const bSd = padSd(bodySd, ctx, 'body'); if (bSd) body._sd = bSd;
       const oSd = padSd(optSd, ctx, 'options'); if (oSd) body.options._sd = oSd;
@@ -1330,15 +1368,20 @@ function exportDecision(dec) {
       const last = S.outbox[S.outbox.length - 1];
       const hwm = await getSeqHwm(S.key.pub);
       const nextSeq = Math.max(S.outbox.length, hwm);
+      const aiMode = S.compute === 'loopback' ? 'local' : S.compute === 'cloud' ? 'zdr_cloud' : 'none';
       const unsigned = {
         gp: 'grove-packet.v1',
         kind: 'decision',
         issuer: { key: kid() },
-        audience: { grove: 'local-garden', ring: 0, epoch: 'e0' },
+        audience: { grove: tg.grove, ring: tg.ring, epoch: tg.epoch },
         issued_at: ctx.created,
         chain: { seq: nextSeq, prev: last ? last.packet.id : null },
         body,
-        provenance: { authored_by: 'human', ai_assist: false, gate: 'export' }
+        provenance: {
+          authored_by: 'human',
+          gate: { outcome: 'approve', consent: 'per_item' },
+          ai_assist: { mode: aiMode, role: 'none' }
+        }
       };
       if (bSd || oSd) unsigned.sd = { alg: 'sha-256' };
       const preview = JSON.stringify(unsigned, null, 2);
@@ -1347,7 +1390,9 @@ function exportDecision(dec) {
     autoRedact(ctx, d) { for (const f of secretScan(d.leaving)) ctx.over[f.field] = redactSecrets(k_val(dec, ctx, f.field)); },
     effects(d, ctx) {
       const withheld = Object.keys(d.disclosures);
+      const aud = d.unsigned.audience;
       const e = [`Signs this RFC-0001 Draft 0.2 envelope with key ${S.key.pub.slice(0, 10)}… and appends it to the Outbox as seq ${d.unsigned.chain.seq}${d.unsigned.chain.prev ? ' (chained to ' + shortId(d.unsigned.chain.prev) + ')' : ' (first link of your chain)'}.`,
+        `Addresses packet to ${aud.grove} (Ring ${aud.ring}, epoch ${aud.epoch}).`,
         withheld.length ? `Withholds ${withheld.join(', ')} in decoy-padded _sd arrays; salts stay in this browser for later selective disclosure.` : 'Discloses every field — nothing is withheld.',
         `Attaches ${d.pinRefs.length} burned-in pin render(s) as flat PNGs. Unredacted originals stay local and are never hashed into the packet.`];
       if (Object.keys(ctx.over).length) e.push(`Uses auto-redacted text for ${Object.keys(ctx.over).join(', ')}; decision D${dec.n} keeps your original wording locally.`);
@@ -1378,10 +1423,12 @@ function gpRender(packets, compute) {
     'note: When you rely on a packet, cite its id exactly as written (gp1:sha256:<64 hex>). Never invent an id.'];
   for (const p of [...packets].sort((a, b) => a.chain.seq - b.chain.seq)) {
     const b = p.body;
-    lines.push('', `> packet: ${p.id}`, `> seq: ${p.chain.seq}`, `> prev: ${p.chain.prev || 'none'}`, `> kind: ${p.kind}`, `> issued_at: ${p.issued_at}`, `> signer: ${p.issuer.key}`,
+    const pPins = Array.isArray(b.pins) ? b.pins : [];
+    const aud = p.audience || { grove: 'local-garden', ring: 0, epoch: 'e0' };
+    lines.push('', `> packet: ${p.id}`, `> seq: ${p.chain.seq}`, `> prev: ${p.chain.prev || 'none'}`, `> kind: ${p.kind}`, `> audience: ${escRender(aud.grove)} (ring ${Number(aud.ring)}, epoch ${escRender(aud.epoch)})`, `> issued_at: ${p.issued_at}`, `> signer: ${p.issuer.key}`,
       `> question: ${q(b, 'question')}`, `> option a: ${q(b.options, 'a')}`, `> option b: ${q(b.options, 'b')}`, `> option c: ${q(b.options, 'c')}`,
-      `> choice: ${('choice' in b) ? escRender(b.choice) : '[withheld]'}`, `> rationale: ${q(b, 'rationale')}`, `> pins: ${b.pins.length} flat PNG render(s)`);
-    for (const pp of b.pins) lines.push(`>   - ${escRender(pp.pin)} ${pp.render} ${Number(pp.w)}x${Number(pp.h)}, ${Number(pp.redactions)} redaction box(es)${Number(pp.redactions) > 0 ? ', pixel-verified' : ', unredacted'}`);
+      `> chosen: ${('chosen' in b) ? escRender(b.chosen) : '[withheld]'}`, `> decided_at: ${('decided_at' in b) ? escRender(b.decided_at) : '[withheld]'}`, `> rationale: ${q(b, 'rationale')}`, `> pins: ${pPins.length} flat PNG render(s)`);
+    for (const pp of pPins) lines.push(`>   - ${escRender(pp.pin)} ${pp.render} ${Number(pp.w)}x${Number(pp.h)}, ${Number(pp.redactions)} redaction box(es)${Number(pp.redactions) > 0 ? ', pixel-verified' : ', unredacted'}`);
   }
   const body = lines.join('\n');
   const run = Math.max(0, ...(body.match(/`+/g) || []).map(s => s.length));
@@ -1495,7 +1542,7 @@ async function verifyBundle(b) {
       const sd = b64u(await sha256(TE.encode(d)));
       let parsed = null; try { parsed = parseStrictJson(TD.decode(unb64u(d))); } catch { }
       const path = commits.get(sd);
-      const validContainer = parsed && (path === 'body' && ['question', 'choice', 'rationale'].includes(parsed[1]) || path === 'body.options' && ['a', 'b', 'c'].includes(parsed[1]));
+      const validContainer = parsed && (path === 'body' && ['question', 'chosen', 'decided_at', 'rationale', 'note'].includes(parsed[1]) || path === 'body.options' && ['a', 'b', 'c'].includes(parsed[1]));
       const okD = !!(validContainer && Array.isArray(parsed) && parsed.length === 3 && unb64u(parsed[0]).length === 16);
       const labelName = path === 'body.options' && parsed ? 'options.' + parsed[1] : (parsed ? parsed[1] : '?');
       add(`disclosure for ${labelName} matches its signed _sd digest`, okD);
@@ -1609,6 +1656,13 @@ function sanitizeState(raw, opts = {}) {
     }
   }
   out.compute = COMPUTE_LABEL[raw.compute] ? raw.compute : 'off';
+  if (raw.targetGrove && typeof raw.targetGrove === 'object') {
+    const tg = raw.targetGrove;
+    const grove = (typeof tg.grove === 'string' && tg.grove.trim()) ? str(tg.grove.trim().normalize('NFC'), 120) : 'local-garden';
+    const ring = Number.isSafeInteger(tg.ring) && tg.ring >= 0 && tg.ring <= 3 ? tg.ring : 0;
+    const epoch = (typeof tg.epoch === 'string' && tg.epoch.trim()) ? str(tg.epoch.trim().normalize('NFC'), 64) : 'e0';
+    out.targetGrove = { grove, ring, epoch };
+  }
   out.nextPin = Math.max(intPos(raw.nextPin, 1), out.pins.reduce((m, p) => Math.max(m, p.n), 0) + 1);
   out.nextDec = Math.max(intPos(raw.nextDec, 1), out.decisions.reduce((m, d) => Math.max(m, d.n), 0) + 1);
   out.lastBackupAt = typeof raw.lastBackupAt === 'string' ? str(raw.lastBackupAt, 40) : null;
@@ -1808,7 +1862,10 @@ function renderRail() {
   const st = Ed.selftest || {};
   const wide = typeof window !== 'undefined' ? window.innerWidth > 1000 : true;
   const prevKeyOpen = $('#railKeyDetails') ? $('#railKeyDetails').open : false;
+  const prevGroveOpen = $('#railGroveDetails') ? $('#railGroveDetails').open : false;
   const prevDataOpen = $('#railDataDetails') ? $('#railDataDetails').open : wide;
+  const tg = getTargetGrove();
+  const customGrove = isCustomGrove(tg);
   $('#rail').innerHTML = `<div class="rooms">${ROOMS.map((r, i) => `<button class="room ${UI.room === r.id ? 'on' : ''}" data-act="room" data-room="${r.id}" ${UI.room === r.id ? 'aria-current="page"' : ''}><kbd>${i + 1}</kbd><span><span class="room-name">${r.name}</span><span class="room-sub">${r.sub}</span></span><span class="count" aria-label="${counts[r.id]} items">${counts[r.id]}</span></button>`).join('')}</div>
   <div class="rail-util"><button class="room ${UI.room === 'gate' ? 'on' : ''}" data-act="room" data-room="gate" ${UI.room === 'gate' ? 'aria-current="page"' : ''} title="View Consent Gate audit history, guard catalog, and prompt tags"><span aria-hidden="true">⛩</span><span><span class="room-name">Gate Audit &amp; Guards</span><span class="room-sub">History &amp; settings</span></span><span class="count" aria-label="${counts.gate} gate records">${counts.gate}</span></button></div>
   <details class="rail-sec" id="railKeyDetails" ${prevKeyOpen ? 'open' : ''}>
@@ -1817,6 +1874,16 @@ function renderRail() {
       <div class="fp mono" title="SHA-256 fingerprint of your Ed25519 public key">${esc(keyInfo.fp || 'generating…')}</div>
       <div class="row" style="margin-top:.45rem"><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">${Ed.engine === 'webcrypto' ? 'WebCrypto' : 'pure-JS'}</span><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">RFC 8032 ${st.rfc8032 ? '✓' : '✗'}</span></div>
       <p class="tiny muted">${esc(st.crossCheck ? 'WebCrypto signatures cross-checked byte-for-byte against the pure-JS engine.' : (st.note || ''))}</p>
+    </div>
+  </details>
+  <details class="rail-sec" id="railGroveDetails" ${prevGroveOpen ? 'open' : ''}>
+    <summary><span>Target Grove</span><span class="badge ${customGrove ? 'warn' : ''}" id="tgSummaryBadge">${customGrove ? 'Ring ' + tg.ring : 'Personal · Ring 0'}</span></summary>
+    <div class="rail-body">
+      <p class="tiny muted">Optional. Defaults to Personal (Ring 0). Set a Grove ID, ring, and epoch only when signing packets for a team Grove.</p>
+      <div class="tg-field"><label for="tgGrove">Grove ID</label><input id="tgGrove" type="text" class="mono" value="${esc(tg.grove)}" placeholder="local-garden"></div>
+      <div class="tg-field"><label for="tgRing">Ring (0–3)</label><select id="tgRing">${[0, 1, 2, 3].map(r => `<option value="${r}" ${tg.ring === r ? 'selected' : ''}>Ring ${r}${r === 0 ? ' (Personal)' : r === 1 ? ' (Team Intake)' : r === 2 ? ' (Department)' : ' (Org)'}</option>`).join('')}</select></div>
+      <div class="tg-field"><label for="tgEpoch">Epoch</label><input id="tgEpoch" type="text" class="mono" value="${esc(tg.epoch)}" placeholder="e0"></div>
+      <button class="btn block" data-act="reset-target-grove" ${customGrove ? '' : 'disabled'}>Reset to Personal (Ring 0)</button>
     </div>
   </details>
   <details class="rail-sec" id="railDataDetails" ${prevDataOpen ? 'open' : ''}>
@@ -1919,8 +1986,10 @@ document.addEventListener('pointerup', async e => {
 /* ---- decisions ---- */
 function roomDecisions() {
   const d = decById(UI.selDec);
+  const tg = getTargetGrove();
+  const customGrove = isCustomGrove(tg);
   const head = `<div class="room-head"><div><h1>Decisions</h1><p class="muted">Press <kbd>a</kbd>, <kbd>b</kbd> or <kbd>c</kbd> to choose. <kbd>Esc</kbd> leaves a text field first. The rationale is withheld by default at the gate.</p></div>
-    <div class="row"><button class="btn" data-act="new-dec">New decision</button></div></div>`;
+    <div class="row">${customGrove ? `<span class="badge warn" title="Signed packets will be addressed to this Target Grove">Addressed to: ${esc(tg.grove)} · Ring ${tg.ring} · ${esc(tg.epoch)}</span>` : ''}<button class="btn" data-act="new-dec">New decision</button></div></div>`;
   if (!d) return head + `<div class="card"><h2>No decision selected</h2><p class="muted">Write down a question, three options and why. When you choose, it can leave as a signed packet with the rationale kept as a salted commitment.</p><div class="row" style="margin-top:.8rem"><button class="btn primary" data-act="new-dec">New decision</button><button class="btn" data-act="sample-dec">Add sample decision</button></div></div>`;
   const pins = S.pins;
   const exported = (d.exports || []).map(id => S.outbox.find(o => o.packet.id === id)).filter(Boolean);
@@ -2000,9 +2069,9 @@ function inspOutbox() {
   let html = '';
   if (!o) html = `<section><h2>Packet</h2><p class="small muted">Select a packet to inspect it, download it or disclose withheld fields.</p></section>`;
   else {
-    const p = o.packet, sv = UI.sigCache.get(p.id), withheld = Object.keys(o.private.disclosures || {}), seq = p.chain ? p.chain.seq : p.seq, prev = p.chain ? p.chain.prev : p.prev, ts = p.issued_at || p.created;
-    html = `<section><div class="insp-h"><h2>Packet seq ${seq}</h2><span class="badge ${sv ? 'ok' : sv === false ? 'bad' : ''}">${sv ? 'Signature ✓' : sv === false ? 'Signature ✗' : 'checking…'}</span></div>
-      <dl class="kv"><dt>id</dt><dd class="mono">${esc(p.id)}</dd><dt>prev</dt><dd class="mono">${esc(prev || 'none (genesis)')}</dd><dt>issued_at</dt><dd>${esc(ts)}</dd><dt>choice</dt><dd>${('choice' in p.body) ? esc(p.body.choice) : '[withheld]'}</dd><dt>pins</dt><dd>${Number(p.body.pins.length)} flat PNG render(s)</dd><dt>withheld</dt><dd>${withheld.length ? esc(withheld.join(', ')) : 'none'}</dd></dl>
+    const p = o.packet, sv = UI.sigCache.get(p.id), withheld = Object.keys(o.private.disclosures || {}), seq = p.chain ? p.chain.seq : p.seq, prev = p.chain ? p.chain.prev : p.prev, ts = p.issued_at || p.created, aud = p.audience || { grove: 'local-garden', ring: 0, epoch: 'e0' }, pPins = Array.isArray(p.body.pins) ? p.body.pins : [];
+    html = `<section><div class="insp-h"><h2>Packet seq ${Number(seq)}</h2><span class="badge ${sv ? 'ok' : sv === false ? 'bad' : ''}">${sv ? 'Signature ✓' : sv === false ? 'Signature ✗' : 'checking…'}</span></div>
+      <dl class="kv"><dt>id</dt><dd class="mono">${esc(p.id)}</dd><dt>prev</dt><dd class="mono">${esc(prev || 'none (genesis)')}</dd><dt>audience</dt><dd class="mono">${esc(aud.grove)} · Ring ${Number(aud.ring)} · ${esc(aud.epoch)}</dd><dt>issued_at</dt><dd>${esc(ts)}</dd><dt>chosen</dt><dd>${('chosen' in p.body) ? esc(p.body.chosen) : '[withheld]'}</dd><dt>decided_at</dt><dd>${('decided_at' in p.body) ? esc(p.body.decided_at) : '[withheld]'}</dd><dt>pins</dt><dd>${Number(pPins.length)} flat PNG render(s)</dd><dt>withheld</dt><dd>${withheld.length ? esc(withheld.join(', ')) : 'none'}</dd></dl>
       <details><summary>Signed envelope (RFC-0001 Draft 0.2 JSON)</summary><pre class="json">${esc(JSON.stringify(p, null, 2))}</pre></details>
       <div class="row" style="margin-top:.6rem"><button class="btn" data-act="dl-packet">Download packet (.json)</button>${Object.keys(o.attachments || {}).length ? '<button class="btn" data-act="dl-packet-full">With PNGs</button>' : ''}</div></section>
      <section><h2 class="eyebrow">Selective disclosure</h2>
@@ -2187,6 +2256,7 @@ const ACT = {
   'dl-bundle': () => download(`grove-disclosure-seq${UI.bundle.packet.chain.seq}.json`, JSON.stringify(UI.bundle, null, 2) + '\n'),
   'verify-bundle': async () => { UI.verifyPaste = $('#verifyPaste').value; let b; try { b = parseStrictJson(UI.verifyPaste); } catch (e) { UI.verifyResult = { ok: false, checks: [{ label: 'bundle is strict JSON (' + e.message + ')', ok: false }], revealed: [], signerKey: '', isLocalKey: false }; render(); return; } UI.verifyResult = await verifyBundle(b); render(); },
   backup: () => exportBackup(), restore: () => $('#fileBackup').click(), reset: () => startReset(),
+  'reset-target-grove': () => { S.targetGrove = DEFAULT_TARGET_GROVE(); save({ quiet: true }); render(); toast('Target Grove reset to Personal (Ring 0).'); },
   'help-close': (el, e) => { if (el.classList.contains('scrim') && e.target !== el) return; toggleHelp(false); },
   'ai-close': (el, e) => { if (el.classList.contains('scrim') && e.target !== el) return; toggleAiModal(false); },
   'ai-copy-latest': () => {
@@ -2213,10 +2283,30 @@ const ACT = {
   }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; if (el.tagName === 'INPUT' && el.type === 'checkbox' && e.type === 'click') { /* handled by change */ } const f = ACT[el.dataset.act]; if (f && !(el.tagName === 'INPUT')) f(el, e); });
-document.addEventListener('change', e => { const el = e.target; if (el.matches('input[data-act]')) { if (el.dataset.act === 'link-pin') { const d = decById(UI.selDec); if (!d) return; el.checked ? d.pins.push(el.dataset.id) : d.pins = d.pins.filter(x => x !== el.dataset.id); save(); renderRail(); insp().innerHTML = inspDecisions(); return; } const f = ACT[el.dataset.act]; if (f) f(el, e); } });
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'tgRing' || el.id === 'tgGrove' || el.id === 'tgEpoch') {
+    const cur = getTargetGrove();
+    if (el.id === 'tgGrove') cur.grove = el.value.trim().normalize('NFC').slice(0, 120) || 'local-garden';
+    else if (el.id === 'tgRing') { const r = parseInt(el.value, 10); cur.ring = Number.isSafeInteger(r) && r >= 0 && r <= 3 ? r : 0; }
+    else if (el.id === 'tgEpoch') cur.epoch = el.value.trim().normalize('NFC').slice(0, 64) || 'e0';
+    S.targetGrove = cur; save({ quiet: true }); render(); return;
+  }
+  if (el.matches('input[data-act]')) { if (el.dataset.act === 'link-pin') { const d = decById(UI.selDec); if (!d) return; el.checked ? d.pins.push(el.dataset.id) : d.pins = d.pins.filter(x => x !== el.dataset.id); save(); renderRail(); insp().innerHTML = inspDecisions(); return; } const f = ACT[el.dataset.act]; if (f) f(el, e); }
+});
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset && el.dataset.field) { const d = decById(UI.selDec); if (!d) return; const k = el.dataset.field; if (k.startsWith('options.')) d.options[k.slice(8)] = el.value; else d[k] = el.value; save(); }
+  else if (el.id === 'tgGrove' || el.id === 'tgEpoch') {
+    const cur = getTargetGrove();
+    if (el.id === 'tgGrove') cur.grove = el.value.trim().normalize('NFC').slice(0, 120) || 'local-garden';
+    else cur.epoch = el.value.trim().normalize('NFC').slice(0, 64) || 'e0';
+    S.targetGrove = cur; save({ quiet: true });
+    const badge = $('#tgSummaryBadge');
+    if (badge) { const c = isCustomGrove(cur); badge.className = 'badge ' + (c ? 'warn' : ''); badge.textContent = c ? 'Ring ' + cur.ring : 'Personal · Ring 0'; }
+    const rst = document.querySelector('[data-act="reset-target-grove"]');
+    if (rst) rst.disabled = !isCustomGrove(cur);
+  }
   else if (el.id === 'aiReply') UI.aiReply = el.value; else if (el.id === 'recipient') UI.recipient = el.value; else if (el.id === 'verifyPaste') UI.verifyPaste = el.value;
 });
 function setMode(m) {

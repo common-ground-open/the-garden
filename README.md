@@ -24,7 +24,7 @@ The app opens with a built-in **4-step 60-second walkthrough** and **3 starter s
 3. Open **Decisions** (`2`) → choose option **`a`**, **`b`**, or **`c`** → click **Send to Outbox** to walk through:
    - **Secret-lint text guard** (flags stray emails, tokens, and IPs in text fields until redacted)
    - **Selective disclosure toggles** (withhold private rationale as a salted `_sd` commitment)
-   - **Ed25519 packet signing (`RFC-0001` Draft 0.2):** Emits compliant `grove-packet.v1` envelopes (`gp`, `kind`, `issuer.key`, `audience`, `issued_at`, `chain`, `provenance`, decoy-padded `_sd` arrays, and `sig` over `grove-packet.v1/sig\n || sha256(JCS)`).
+   - **Ed25519 packet signing (`RFC-0001` Draft 0.2):** Emits compliant `grove-packet.v1` envelopes (`gp`, `kind`, `issuer.key`, `audience`, `issued_at`, `chain`, `body.chosen` + `body.decided_at`, structured `provenance`, decoy-padded `_sd` arrays, and `sig` over `grove-packet.v1/sig\n || sha256(JCS)`). Defaults to Personal (`local-garden` · Ring `0`), with an optional collapsed **Target Grove** drawer in the left rail when addressing packets to a team Grove.
 4. Open **Outbox** (`3`) to either:
    - **Use any LLM you already have (offline air-gap):** Click **Copy as gp-render-v1…** and paste the clean block into ChatGPT, Claude, Gemini, or a local Ollama model, then paste the model's answer back into **Paste AI reply → Verify citations** (or click **Paste sample AI reply** to see a real, truncated, and fabricated ID flagged immediately).
    - **Download & verify offline:** Click **Download packet (.json)** and verify the exported file directly with [`the-forest`](https://github.com/common-ground-open/the-forest)’s `gp_cli.py verify` or `gp_cli.mjs verify`.
