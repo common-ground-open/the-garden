@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-EFayvTsGmqBnew1IzbdifaiOAY/pvB0n43153AFt7tE='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-/7z+5AOJ985wrxE29Xn0Wwg6HGb4PNVDEZoPw/23OoQ='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The Garden · Ring 0</title>
 <script>(function(){try{var t=localStorage.getItem('garden.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('garden.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
@@ -47,6 +47,13 @@ code,pre,kbd,.mono{font-family:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Cons
 /* ---------- shell ---------- */
 .app{display:grid;height:100vh;grid-template-rows:auto minmax(0,1fr);
   grid-template-columns:clamp(200px,15.5rem,24vw) minmax(0,1fr) clamp(280px,23rem,32vw)}
+.app.blank{grid-template-columns:minmax(0,1fr)}
+.app.blank .rail,.app.blank .insp,.app.blank #aiBtn{display:none}
+.app.blank .main{display:grid;place-items:center;padding:2rem 1.4rem 3rem}
+.app.no-insp{grid-template-columns:clamp(200px,15.5rem,24vw) minmax(0,1fr)}
+.app.no-insp .insp{display:none}
+.app:not(.blank) .brand-pill{display:none}
+.brand-pill{margin-left:.25rem}
 .top{grid-column:1/-1;display:flex;align-items:center;gap:.6rem .75rem;flex-wrap:wrap;padding:.55rem 1rem;background:var(--rail);border-bottom:1px solid var(--border);min-height:3.4rem}
 .brand{display:flex;align-items:center;gap:.6rem;min-width:0}
 .mark{display:grid;place-items:center;width:2rem;height:2rem;border-radius:9px;background:var(--sage-soft);border:1px solid var(--border-strong);color:var(--sage);font-size:1.1rem}
@@ -139,6 +146,15 @@ input[type=range]{accent-color:var(--sage)}
 .welcome{max-width:34rem;text-align:center;padding:2rem 1rem}
 .welcome h2{font-size:1.25rem;margin-bottom:.4rem}
 .welcome .row{justify-content:center;margin-top:1rem}
+.blank-shell{width:min(44rem,100%);margin:auto}
+.blank-stage{background:var(--stage);border:1.5px dashed var(--border-strong);border-radius:18px;padding:2.4rem 2rem;text-align:center}
+.blank-stage.drop{border-color:var(--sage);background:var(--sage-soft)}
+.blank-stage h1{font-size:1.55rem;letter-spacing:-.02em;margin:0 0 .5rem}
+.blank-stage .lead{color:var(--muted);font-size:1rem;max-width:32rem;margin:0 auto 1.35rem;line-height:1.5}
+.blank-actions{display:flex;justify-content:center;gap:.65rem;flex-wrap:wrap}
+.blank-secondary{display:flex;justify-content:center;align-items:center;gap:.55rem 1.2rem;flex-wrap:wrap;margin-top:1.45rem;padding-top:1.1rem;border-top:1px solid var(--border);font-size:.875rem;color:var(--muted)}
+.blank-samples{margin-top:1rem;text-align:left}
+.blank-samples .scenarios{margin-top:.6rem}
 
 /* pins */
 .pin-item{display:grid;grid-template-columns:4.2rem minmax(0,1fr);gap:.65rem;align-items:center;width:100%;text-align:left;font:inherit;color:var(--text);
@@ -269,6 +285,8 @@ details.rail-sec .rail-body{margin-top:.55rem}
 @media (max-width:1000px){
   body{overflow:auto}
   .app{display:block;height:auto}
+  .app.blank .main{display:block;padding:1.25rem 1rem 2.5rem}
+  .blank-stage{padding:1.6rem 1.15rem}
   .rail,.main,.insp{overflow:visible;border:0}
   .rail{border-bottom:1px solid var(--border);padding:.6rem .75rem}
   .rooms{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem}
@@ -289,6 +307,7 @@ details.rail-sec .rail-body{margin-top:.55rem}
     <div class="brand">
       <span class="mark" aria-hidden="true">❦</span>
       <div><div class="brand-name">The Garden <span class="muted">· Ring 0</span></div><div class="brand-sub">I tend my garden</div></div>
+      <span class="badge ok brand-pill">Offline · Zero Network</span>
     </div>
     <div class="spacer"></div>
     <button class="btn ai-btn" id="aiBtn" aria-haspopup="dialog" title="How to pair this offline file with ChatGPT, Claude, Gemini, or local Ollama"><span>Use with Any AI</span><span class="badge ok" id="aiModePill">Offline · Zero Network</span></button>
@@ -299,7 +318,7 @@ details.rail-sec .rail-body{margin-top:.55rem}
       <button class="btn iconbtn" id="scaleUp" aria-label="Larger text">A+</button>
     </div>
     <button class="btn" id="themeBtn" aria-pressed="false">Paper Light</button>
-    <button class="btn" id="tourBtn" aria-pressed="true" title="Toggle 60-second walkthrough">Guide</button>
+    <button class="btn" id="tourBtn" aria-pressed="false" title="Toggle 60-second walkthrough">Guide</button>
     <button class="btn iconbtn" id="helpBtn" aria-label="Keyboard shortcuts">?</button>
   </header>
   <nav class="rail" id="rail" aria-label="Rooms and garden status"></nav>
@@ -590,7 +609,7 @@ const DB = {
 
 /* ===================== state ===================== */
 const DEFAULT_TARGET_GROVE = () => ({ grove: 'local-garden', ring: 0, epoch: 'e0' });
-const fresh = () => ({ v: 1, boards: [], activeBoard: null, pins: [], decisions: [], outbox: [], ledger: [], key: null, compute: 'off', targetGrove: DEFAULT_TARGET_GROVE(), nextPin: 1, nextDec: 1, lastBackupAt: null, lastChangeAt: null, lastRenderIds: [], tourDismissed: false, tourDone: { cite: false, exported: false }, created: nowISO() });
+const fresh = () => ({ v: 1, boards: [], activeBoard: null, pins: [], decisions: [], outbox: [], ledger: [], key: null, compute: 'off', targetGrove: DEFAULT_TARGET_GROVE(), nextPin: 1, nextDec: 1, lastBackupAt: null, lastChangeAt: null, lastRenderIds: [], tourDismissed: true, tourDone: { cite: false, exported: false }, created: nowISO() });
 let S = fresh();
 function getTargetGrove() {
   const t = S.targetGrove && typeof S.targetGrove === 'object' ? S.targetGrove : DEFAULT_TARGET_GROVE();
@@ -602,7 +621,16 @@ function getTargetGrove() {
 const isCustomGrove = (t = getTargetGrove()) => t.grove !== 'local-garden' || t.ring !== 0 || t.epoch !== 'e0';
 const UI = { room: 'pinboard', mode: 'interact', view: 'board', selPin: null, selDec: null, selPacket: null, picked: new Set(), drag: null,
   lastRender: '', cite: null, aiReply: '', bundle: null, bundleVerify: null, verifyPaste: '', verifyResult: null,
-  sigCache: new Map(), chain: null, discloseFields: new Set(), recipient: '', boot: null, storage: 'IndexedDB', undo: null, modalRet: null };
+  sigCache: new Map(), chain: null, discloseFields: new Set(), recipient: '', boot: null, storage: 'IndexedDB', undo: null, modalRet: null,
+  showWorkspace: false, showSamples: false };
+const hasContent = () => S.boards.length > 0 || S.pins.length > 0 || S.decisions.length > 0 || S.outbox.length > 0 || S.ledger.length > 0;
+const isBlankSlate = () => !hasContent() && UI.room === 'pinboard' && !UI.showWorkspace;
+const hasInspector = () => {
+  if (isBlankSlate()) return false;
+  if (UI.room === 'pinboard') return S.pins.length > 0;
+  if (UI.room === 'decisions') return S.decisions.length > 1 || UI.showWorkspace;
+  return true;
+};
 let saveTimer = null;
 function save(opts = {}) {
   if (!opts.quiet) S.lastChangeAt = nowISO();
@@ -753,7 +781,7 @@ async function ensureSampleBoard(sb) {
 async function loadScenario(scenarioId) {
   const sb = SAMPLE_BOARDS.find(x => x.id === scenarioId) || SAMPLE_BOARDS[0];
   const b = await ensureSampleBoard(sb);
-  S.activeBoard = b.id; UI.view = 'board'; UI.room = 'pinboard';
+  S.activeBoard = b.id; UI.view = 'board'; UI.room = 'pinboard'; UI.showSamples = false; S.tourDismissed = false;
   let dec = S.decisions.find(d => d.question === sb.decision.question);
   if (!dec) {
     dec = { id: uid('d'), n: S.nextDec++, created: nowISO(), question: sb.decision.question, options: { ...sb.decision.options }, choice: null, rationale: sb.decision.rationale, pins: [], exports: [], scenarioId: sb.id };
@@ -769,7 +797,7 @@ async function loadSampleBoards() {
     const b = await ensureSampleBoard(sb);
     first = first || b;
   }
-  S.activeBoard = first.id; UI.view = 'board'; UI.room = 'pinboard'; save(); render();
+  S.activeBoard = first.id; UI.view = 'board'; UI.room = 'pinboard'; UI.showSamples = false; S.tourDismissed = false; save(); render();
   toast('3 sample scenarios loaded. Press P and drag to pin a sensitive region.');
 }
 function readImageFile(file, name) {
@@ -1668,7 +1696,7 @@ function sanitizeState(raw, opts = {}) {
   out.lastBackupAt = typeof raw.lastBackupAt === 'string' ? str(raw.lastBackupAt, 40) : null;
   out.lastChangeAt = typeof raw.lastChangeAt === 'string' ? str(raw.lastChangeAt, 40) : null;
   out.lastRenderIds = Array.isArray(raw.lastRenderIds) ? raw.lastRenderIds.filter(x => typeof x === 'string' && ID_RE.test(x)) : [];
-  out.tourDismissed = !!raw.tourDismissed;
+  out.tourDismissed = raw.tourDismissed === undefined ? true : !!raw.tourDismissed;
   out.tourDone = raw.tourDone && typeof raw.tourDone === 'object' ? { cite: !!raw.tourDone.cite, exported: !!raw.tourDone.exported } : { cite: false, exported: false };
   out.created = str(raw.created || nowISO(), 40);
   return { ok: errs.length === 0, errors: errs, dropped, state: out };
@@ -1763,7 +1791,7 @@ function startReset() {
     async approve() { await DB.clear(); Ed.livePriv = null; fallbackSeedMem = null; S = fresh(); resetUI(); await ensureKey(); await flushSave(); await refreshKeyInfo(); toast('Local data reset. Fresh garden, fresh key.'); }
   });
 }
-function resetUI() { Object.assign(UI, { mode: 'interact', view: 'board', selPin: null, selDec: null, selPacket: null, drag: null, lastRender: '', cite: null, bundle: null, bundleVerify: null, verifyResult: null, chain: null }); UI.picked = new Set(); UI.sigCache = new Map(); UI.discloseFields = new Set(); }
+function resetUI() { Object.assign(UI, { room: 'pinboard', mode: 'interact', view: 'board', selPin: null, selDec: null, selPacket: null, drag: null, lastRender: '', cite: null, bundle: null, bundleVerify: null, verifyResult: null, chain: null, showWorkspace: false, showSamples: false }); UI.picked = new Set(); UI.sigCache = new Map(); UI.discloseFields = new Set(); }
 
 /* ===================== decisions ===================== */
 function newDecision(sample) {
@@ -1837,12 +1865,20 @@ function restoreFocus(ref) {
 }
 function render() {
   const focusRef = captureFocus();
-  renderTop(); renderRail();
+  const blank = isBlankSlate();
+  const appEl = $('#app');
+  if (appEl) {
+    appEl.classList.toggle('blank', blank);
+    appEl.classList.toggle('no-insp', !blank && !hasInspector());
+  }
+  renderTop(); if (!blank) renderRail();
   const m = main(), i = insp(), st = m.scrollTop, si = i.scrollTop;
   const rr = { pinboard: [roomPinboard, inspPinboard], decisions: [roomDecisions, inspDecisions], gate: [roomGate, inspGate], outbox: [roomOutbox, inspOutbox] }[UI.room];
-  m.innerHTML = tourBanner() + rr[0](); i.innerHTML = rr[1](); m.scrollTop = st; i.scrollTop = si;
+  m.innerHTML = blank ? rr[0]() : (tourBanner() + rr[0]());
+  i.innerHTML = (!blank && hasInspector()) ? rr[1]() : '';
+  m.scrollTop = st; i.scrollTop = si;
   restoreFocus(focusRef);
-  if (UI.room === 'pinboard') drawStage();
+  if (UI.room === 'pinboard' && !blank) drawStage();
   if (UI.room === 'outbox') verifyVisibleSigs();
 }
 function renderTop() {
@@ -1860,14 +1896,18 @@ function renderTop() {
 function renderRail() {
   const counts = { pinboard: S.pins.length, decisions: S.decisions.length, gate: S.ledger.length, outbox: S.outbox.length };
   const st = Ed.selftest || {};
-  const wide = typeof window !== 'undefined' ? window.innerWidth > 1000 : true;
   const prevKeyOpen = $('#railKeyDetails') ? $('#railKeyDetails').open : false;
   const prevGroveOpen = $('#railGroveDetails') ? $('#railGroveDetails').open : false;
-  const prevDataOpen = $('#railDataDetails') ? $('#railDataDetails').open : wide;
+  const prevDataOpen = $('#railDataDetails') ? $('#railDataDetails').open : false;
   const tg = getTargetGrove();
   const customGrove = isCustomGrove(tg);
-  $('#rail').innerHTML = `<div class="rooms">${ROOMS.map((r, i) => `<button class="room ${UI.room === r.id ? 'on' : ''}" data-act="room" data-room="${r.id}" ${UI.room === r.id ? 'aria-current="page"' : ''}><kbd>${i + 1}</kbd><span><span class="room-name">${r.name}</span><span class="room-sub">${r.sub}</span></span><span class="count" aria-label="${counts[r.id]} items">${counts[r.id]}</span></button>`).join('')}</div>
-  <div class="rail-util"><button class="room ${UI.room === 'gate' ? 'on' : ''}" data-act="room" data-room="gate" ${UI.room === 'gate' ? 'aria-current="page"' : ''} title="View Consent Gate audit history, guard catalog, and prompt tags"><span aria-hidden="true">⛩</span><span><span class="room-name">Gate Audit &amp; Guards</span><span class="room-sub">History &amp; settings</span></span><span class="count" aria-label="${counts.gate} gate records">${counts.gate}</span></button></div>
+  const showOutbox = UI.showWorkspace || UI.room === 'outbox' || S.decisions.length > 0 || S.outbox.length > 0;
+  const showGate = UI.showWorkspace || UI.room === 'gate' || S.outbox.length > 0 || S.ledger.length > 0;
+  const visibleRooms = ROOMS.filter(r => r.id !== 'outbox' || showOutbox);
+  const hasHiddenRooms = !showOutbox || !showGate;
+  $('#rail').innerHTML = `<div class="rooms">${visibleRooms.map((r, i) => `<button class="room ${UI.room === r.id ? 'on' : ''}" data-act="room" data-room="${r.id}" ${UI.room === r.id ? 'aria-current="page"' : ''}><kbd>${i + 1}</kbd><span><span class="room-name">${r.name}</span><span class="room-sub">${r.sub}</span></span><span class="count" aria-label="${counts[r.id]} items">${counts[r.id]}</span></button>`).join('')}</div>
+  ${showGate ? `<div class="rail-util"><button class="room ${UI.room === 'gate' ? 'on' : ''}" data-act="room" data-room="gate" ${UI.room === 'gate' ? 'aria-current="page"' : ''} title="View Consent Gate audit history, guard catalog, and prompt tags"><span aria-hidden="true">⛩</span><span><span class="room-name">Gate Audit &amp; Guards</span><span class="room-sub">History &amp; settings</span></span><span class="count" aria-label="${counts.gate} gate records">${counts.gate}</span></button></div>` : ''}
+  ${hasHiddenRooms ? `<div style="margin:.2rem 0 .4rem;padding:0 .6rem"><button class="link-btn tiny muted" data-act="expand-workspace">Show all rooms…</button></div>` : ''}
   <details class="rail-sec" id="railKeyDetails" ${prevKeyOpen ? 'open' : ''}>
     <summary><span>Signing key</span><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">Ed25519 ${st.rfc8032 ? '✓' : '✗'}</span></summary>
     <div class="rail-body">
@@ -1907,12 +1947,31 @@ function roomPinboard() {
   const b = activeBoard(), pin = pinById(UI.selPin);
   const view = UI.view === 'pin' && pin ? 'pin' : 'board';
   const hasBoards = S.boards.length > 0;
-  const head = `<div class="room-head"><div><h1>Pinboard</h1><p class="muted">${hasBoards ? 'Press <kbd>P</kbd> to capture a region, <kbd>R</kbd> to black out sensitive text, then save the redacted PNG.' : 'Paste an image (<kbd>Ctrl</kbd>+<kbd>V</kbd>), drop a file, or pick a 60-second scenario below.'}</p></div>
-    ${hasBoards ? `<div class="row"><button class="btn" data-act="load-sample">Load All Samples</button><button class="btn" data-act="open-image">Open image…</button></div>` : ''}</div>`;
-  if (!hasBoards) return head + `<div class="stage" id="dropzone"><div class="welcome" style="max-width:46rem"><h2>Pick a 60-second scenario — or drop your own image</h2><p class="muted">Each starter loads a synthetic screenshot and matching decision with a hidden email/token trap so you can test burn-in redaction and the Export Gate right away.</p>
+  const sampleDrawer = UI.showSamples ? `<div class="blank-samples">
+    <p class="tiny muted" style="text-align:center;margin:0">Each synthetic sample loads a screenshot and decision with a hidden email/token trap so you can test redaction and the Export Gate:</p>
     <div class="scenarios">${SAMPLE_BOARDS.map(sb => `<button class="sc-card" data-act="load-scenario" data-scenario="${sb.id}"><span class="badge">${esc(sb.tag)}</span><strong>${esc(sb.label)}</strong><span class="tiny muted">${esc(sb.blurb)}</span></button>`).join('')}</div>
-    <div class="row"><button class="btn" data-act="open-image">Open your own image…</button></div>
-    <p class="tiny muted" style="margin-top:.75rem">All sample data is synthetic (example.invalid, TEST-NET IPs). Nothing leaves your browser.</p></div></div>`;
+    <p class="tiny muted" style="text-align:center;margin:.6rem 0 0">All sample data is synthetic (example.invalid, TEST-NET IPs). Nothing leaves your browser.</p></div>` : '';
+  if (isBlankSlate()) {
+    return `<div class="blank-shell">${tourBanner()}<div class="blank-stage" id="dropzone">
+      <h1>Start with what's on your desk.</h1>
+      <p class="lead">Paste a screenshot (<kbd>Ctrl</kbd>+<kbd>V</kbd>), drop an image, or write a quick decision. Everything stays offline in your browser — rooms and tools grow as you use them.</p>
+      <div class="blank-actions">
+        <button class="btn primary" data-act="open-image">Choose an image…</button>
+        <button class="btn" data-act="new-dec">Write a decision</button>
+      </div>
+      <div class="blank-secondary">
+        <button class="link-btn" data-act="toggle-samples" aria-expanded="${UI.showSamples}">Try a 60-second sample ${UI.showSamples ? '▴' : '▾'}</button>
+        <button class="link-btn" data-act="restore">Restore backup…</button>
+        <button class="link-btn" data-act="expand-workspace">Open full workspace</button>
+      </div>
+      ${sampleDrawer}
+    </div></div>`;
+  }
+  const head = `<div class="room-head"><div><h1>Pinboard</h1><p class="muted">${hasBoards ? 'Press <kbd>P</kbd> to capture a region, <kbd>R</kbd> to black out sensitive text, then save the redacted PNG.' : 'Paste an image (<kbd>Ctrl</kbd>+<kbd>V</kbd>), drop a file here, or choose one from disk.'}</p></div>
+    ${hasBoards ? `<div class="row"><button class="btn" data-act="open-image">Add image…</button></div>` : ''}</div>`;
+  if (!hasBoards) return head + `<div class="stage" id="dropzone"><div class="welcome" style="max-width:44rem"><h2>Drop or paste an image to start a board</h2><p class="muted">Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) or drop a PNG, JPG, or WebP here. Nothing leaves your browser.</p>
+    <div class="row"><button class="btn primary" data-act="open-image">Choose an image…</button><button class="btn" data-act="toggle-samples" aria-expanded="${UI.showSamples}">Try a sample ${UI.showSamples ? '▴' : '▾'}</button></div>
+    ${sampleDrawer}</div></div>`;
   const tabs = `<div class="tabs" role="tablist" aria-label="Boards">${S.boards.map(x => `<button class="tab" role="tab" data-act="board" data-id="${esc(x.id)}" aria-selected="${x.id === S.activeBoard}" title="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div>`;
   const tools = `<div class="toolbar"><div class="seg" role="group" aria-label="Mode">
       <button data-act="mode" data-mode="interact" aria-pressed="${UI.mode === 'interact'}">Interact</button>
@@ -2166,6 +2225,8 @@ function toggleAiModal(open, keepRet) {
 /* ===================== events ===================== */
 const ACT = {
   room: el => { UI.room = el.dataset.room; UI.mode = 'interact'; render(); main().focus({ preventScroll: true }); },
+  'toggle-samples': () => { UI.showSamples = !UI.showSamples; render(); },
+  'expand-workspace': () => { UI.showWorkspace = true; render(); },
   'load-sample': () => loadSampleBoards().catch(e => toast(e.message, 'bad')),
   'load-scenario': el => loadScenario(el.dataset.scenario).catch(e => toast(e.message, 'bad')),
   'tour-hide': () => { S.tourDismissed = true; save({ quiet: true }); render(); },
