@@ -98,6 +98,8 @@ try {
   assert.equal(pkt.body.chosen, 'b');
   assert.equal('rationale' in pkt.body, false, 'Withheld rationale must not appear in plaintext body');
   assert.equal(pkt.body._sd.length, 4, '_sd array must be decoy-padded to 4 digests');
+  assert.deepEqual(pkt.sd, { alg: 'sha-256' }, 'sd.alg must be sha-256 when _sd is present');
+  assert.equal(pkt.provenance.authored_by, 'human', 'provenance.authored_by must be human');
   assert.ok(pkt.id.startsWith('gp1:sha256:'));
   assert.equal(pkt.sig.alg, 'Ed25519');
 
