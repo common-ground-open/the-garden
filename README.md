@@ -1,17 +1,35 @@
 # The Garden
 
-**The Garden is an LLM-agnostic, offline-first workspace for blacking out sensitive screenshots, writing private notes, and signing portable decision records—so no AI vendor owns your receipts.** It runs locally in your browser as a single HTML file with no server, no account, and no network access, and works alongside any cloud or local model (ChatGPT, Claude, Gemini, Ollama) via copy/paste.
+**The Garden is an open-source, LLM-agnostic personal desk — bring your own local models (Ollama / LM Studio) or API key, add only the tools you want, and keep portable signed receipts that no AI vendor owns.**
 
-*Nurture your garden (personal). Tend your grove (team). Steward the forest (public) — on Common Ground.*
+*Nurture your garden (personal). Tend your grove (shared). Steward the forest (public) — on Common Ground.*
 
 **Common Ground** is the umbrella project:
-* **The Garden (personal)** — This repository (`the-garden.html`). The runnable offline app for one person.
-* **A Grove (team)** — Any private team system that accepts and verifies `grove-packet.v1` packets inside an organization's own walls. *(There is no turnkey Grove app yet.)*
+* **The Garden (just me)** — This repository. Ships in two zero-dependency editions:
+  1. **Live Local App (`app/server.mjs`)** — Run locally with `node app/server.mjs` (zero `npm install`). Auto-detects local Ollama / LM Studio models, accepts optional BYO API keys (Anthropic, OpenAI, Gemini, OpenRouter), and starts with just a calm chat box + `+ New seed` + a single opt-in `⊕ Add-ons` button (**Web & Image Search**, **Local Files & Redactor**, **Decision Cards & RFC-0001 Receipts**).
+  2. **Offline Air-Gap Edition (`the-garden.html`)** — Single-file browser workspace (`connect-src 'none'`) with zero network access for locked-down machines or pure copy/paste workflows.
+* **A Grove (me & others)** — A separate shared workspace (for two collaborators up to an enterprise org) that adds **Tenders** and read-only shared connectors while verifying `grove-packet.v1` packets.
 * **The Forest (public)** — The companion [`the-forest`](https://github.com/common-ground-open/the-forest) repository holding the public-domain wire specification (`RFC-0001`) and conformance test suites.
 
 ---
 
-## Try It Offline in 60 Seconds
+## Option 1: Run the Live Local App (Ollama + BYO Keys + Add-ons)
+
+Requires **Node 18+** (zero packages to install):
+
+```sh
+node app/server.mjs
+# Open http://127.0.0.1:4173 in your browser
+```
+
+- **Starts calm:** Just a centered **"Plant a seed"** chat box, `+ New seed`, a single **`⊕ Add-ons`** button, and **`⚙ Settings`** at the bottom-left.
+- **Auto-detects local compute:** Probes Ollama (`127.0.0.1:11434`) and LM Studio (`127.0.0.1:1234`) automatically, or lets you plug in your own API key in **Settings** (or via `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`).
+- **Opt-in Add-ons:** Turn on **Web & Image Search** (CC-licensed images & web summaries in the side Context Pane), **Local Files & Redactor** (read-only local folder access for Markdown/CSV/Word/images with zero editor lock-in + burn-in screenshot redaction), and **Decision Cards & Receipts** (`a / b / c` choices with withheld rationale + native Ed25519 `RFC-0001` signing).
+- **Local security boundaries:** Binds strictly to `127.0.0.1`, enforces a per-launch session token (`X-Garden-Token`) and strict `Host`/`Origin` checks, jails folder reads with canonical `realpath` checks, stores keys and data outside git in `~/.common-ground/garden/`, and never exposes API keys to the browser or signing keys to any LLM.
+
+---
+
+## Option 2: Try the Offline Air-Gap Edition in 60 Seconds
 
 * **Try it in your browser right now:** [**common-ground-open.github.io/the-garden**](https://common-ground-open.github.io/the-garden/) *(served as a static file; once loaded it makes zero network requests — you can unplug your Wi-Fi or check DevTools → Network).*
 * **Or run it locally from disk:** *(Note: clicking `the-garden.html` inside GitHub's file browser shows source code, not the app. Download `the-garden.html` from [**Releases**](https://github.com/common-ground-open/the-garden/releases)—or click **Raw → Save As**—then double-click the saved file on your computer.)*
