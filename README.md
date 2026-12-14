@@ -8,7 +8,7 @@
 * **The Garden (just me)** — This repository. Ships in two zero-dependency editions:
   1. **Live Local App (`app/server.mjs`)** — Run locally with `node app/server.mjs` (zero `npm install`). Auto-detects local Ollama / LM Studio models, accepts optional BYO API keys (Anthropic, OpenAI, Gemini, OpenRouter), and starts with just a calm chat box + `+ New seed` + a single opt-in `⊕ Add-ons` button (**Web & Image Search**, **Local Files & Redactor**, **Decision Cards & RFC-0001 Receipts**).
   2. **Offline Air-Gap Edition (`the-garden.html`)** — Single-file browser workspace (`connect-src 'none'`) with zero network access for locked-down machines or pure copy/paste workflows.
-* **A Grove (me & others)** — A separate shared workspace (for two collaborators up to an enterprise org) that adds **Tenders** and read-only shared connectors while verifying `grove-packet.v1` packets.
+* **A Grove (me & others)** — The companion [`the-grove`](https://github.com/common-ground-open/the-grove) shared workspace (from two collaborators up to an enterprise org) that starts solo and adds **`＋ Tenders`**, shared `GROVE_DATA_DIR` storage, plain-code CSV reconciliation, and cross-Tender `grove-packet.v1` verification.
 * **The Forest (public)** — The companion [`the-forest`](https://github.com/common-ground-open/the-forest) repository holding the public-domain wire specification (`RFC-0001`) and conformance test suites.
 
 ---
@@ -49,19 +49,19 @@ The app opens to a calm **"Plant a seed."** blank slate—type a thought or ques
 
 ---
 
-## What It Guarantees
+## What the Offline Air-Gap Edition Guarantees
 
-* **Nothing loads from or sends to the internet.** The file carries a strict browser `Content-Security-Policy` (`default-src 'none'; connect-src 'none'; script-src 'sha256-...'`) telling your browser to block every network request and every unapproved script. You can verify this in **DevTools → Network**.
+* **Nothing loads from or sends to the internet.** `the-garden.html` carries a strict browser `Content-Security-Policy` (`default-src 'none'; connect-src 'none'; script-src 'sha256-...'`) telling your browser to block every network request and every unapproved script. You can verify this in **DevTools → Network**.
 * **Real burn-in image redaction.** Exported PNGs permanently overwrite redacted rectangles with black pixels instead of hiding them under CSS or SVG overlays.
 * **Mechanical Export Gate.** Text guards run first, side effects are listed plainly, and aborting creates no packet and writes nothing to the outbox.
-* **Offline AI citation check.** The Garden never calls an AI model. If you want AI help, copy a clean export into whatever AI you use and paste the answer back—the citation checker flags any ID that isn't on your board, is cut short, or wasn't in what you exported.
+* **Offline AI citation check.** `the-garden.html` never calls an AI model. If you want AI help in air-gap mode, copy a clean export into whatever AI you use and paste the answer back—the citation checker flags any ID that isn't on your board, is cut short, or wasn't in what you exported. *(For direct local Ollama/LM Studio or BYO API key chat, use Option 1: `node app/server.mjs`.)*
 * **High-contrast themes.** Dark (Obsidian Charcoal) and light (Paper Light) themes were checked at `>= 4.5:1` text contrast in headless Chrome across `85%–150%` text scaling.
 
 ### What This Does Not Do
 
 * **It cannot prove a human pressed Approve.** A signature proves which local key signed, nothing more. If someone wires an AI agent with browser control to click Approve, the packet bytes look identical. What the protocol provides is accountability back to one enrolled member—so *"the AI did it"* is never an excuse.
 * **Image redaction is manual.** Export guards check text fields only. Text inside screenshots is protected only if you paint over it yourself.
-* **There is no Grove app yet.** This repo is the personal Garden app; [`the-forest`](https://github.com/common-ground-open/the-forest) holds the wire spec and test suite.
+* **Need shared collaboration or team folders?** This repo is the personal Garden app (**just me**); use the companion [`the-grove`](https://github.com/common-ground-open/the-grove) repo for shared work (**me & others**), and [`the-forest`](https://github.com/common-ground-open/the-forest) for the public wire spec and test suite.
 * **The wire spec is still a draft.** `RFC-0001` freezes once two independent implementations pass the full conformance suite.
 
 ---
@@ -72,10 +72,10 @@ No packages to install. Requires Python 3.9+ and Node 18+ (CI tests on Python 3.
 
 ```sh
 python3 verify.py          # Linux / macOS
-py -3 verify.py            # Windows
+python verify.py           # Windows
 ```
 
-`verify.py` parses `the-garden.html` and `index.html` with Python's `HTMLParser` (**never executing any script from the HTML**), validates every `Content-Security-Policy` directive token-by-token (`default-src 'none'`, `connect-src 'none'`, `img-src data:`, exact `'sha256-...'` `script-src` hashes), syntax-checks inline JS with `node --check`, confirms zero external `http(s)://` URLs, and checks file SHA-256 digests against [`RELEASE-HASHES.md`](RELEASE-HASHES.md).
+`verify.py` verifies both editions: it syntax-checks `app/server.mjs` + `app/ui.html` and runs `app/smoke_test.mjs` (`8/8` Live Local App security, isolation, key-masking, RFC-0001 Ed25519, and persistence checks), then parses `the-garden.html` and `index.html` with Python's `HTMLParser` (**never executing any script from the HTML**), validates every `Content-Security-Policy` directive token-by-token (`default-src 'none'`, `connect-src 'none'`, `img-src data:`, exact `'sha256-...'` `script-src` hashes), syntax-checks inline JS with `node --check`, confirms zero external `http(s)://` URLs, and checks file SHA-256 digests against [`RELEASE-HASHES.md`](RELEASE-HASHES.md).
 
 ---
 
