@@ -272,6 +272,39 @@ def check_release_hashes() -> None:
     print(f"OK: RELEASE-HASHES.md verified ({len(entries)} file(s))")
 
 
+def check_local_app(node: str) -> None:
+    app_dir = ROOT / "app"
+    if not app_dir.is_dir():
+        return
+    for name in ("server.mjs", "smoke_test.mjs"):
+        fp = app_dir / name
+        if not fp.is_file():
+            raise SystemExit(f"FAILED: missing app/{name}")
+        proc = subprocess.run([node, "--check", str(fp)])
+        if proc.returncode != 0:
+            raise SystemExit(f"FAILED: app/{name} failed node --check")
+    ui = app_dir / "ui.html"
+    if not ui.is_file():
+        raise SystemExit("FAILED: missing app/ui.html")
+    parser = GardenHTMLParser()
+    parser.feed(ui.read_text(encoding="utf-8"))
+    parser.close()
+    if parser.dup_attrs:
+        raise SystemExit(f"FAILED: app/ui.html contains duplicate HTML attributes: {parser.dup_attrs[:5]}")
+    with tempfile.TemporaryDirectory() as tmp:
+        for idx, (attrs, body) in enumerate(parser.scripts, start=1):
+            if "src" in attrs:
+                raise SystemExit(f"FAILED: app/ui.html script #{idx} must not load external src")
+            js_file = Path(tmp) / f"ui_{idx}.js"
+            js_file.write_text(body, encoding="utf-8")
+            proc = subprocess.run([node, "--check", str(js_file)])
+            if proc.returncode != 0:
+                raise SystemExit(f"FAILED: app/ui.html inline script #{idx} failed node --check")
+    proc = subprocess.run([node, str(app_dir / "smoke_test.mjs")])
+    if proc.returncode != 0:
+        raise SystemExit("FAILED: app/smoke_test.mjs failed")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Static integrity verifier for The Garden (zero JS execution)")
     ap.add_argument("--skip-release-hash", action="store_true", help="Skip RELEASE-HASHES.md check during local edits")
@@ -283,6 +316,7 @@ def main() -> int:
 
     n_scripts = check_the_garden(node)
     check_index_html()
+    check_local_app(node)
     if not args.skip_release_hash:
         check_release_hashes()
 
