@@ -1,8 +1,19 @@
 # Security Policy & Threat Model
 
-**The Garden** (`the-garden.html`) is a single-file, local-first browser app designed to keep private context on your device until you explicitly approve a signed export.
+**The Garden** ships in two zero-dependency personal editions designed to keep private context on your device until you explicitly approve what leaves:
 
-## Enforced Controls
+1. **Live Local App (`app/server.mjs` + `app/ui.html`)** — Local `127.0.0.1` Node 18+ app with Ollama / LM Studio auto-detect, optional BYO API keys, and opt-in Add-ons.
+2. **Offline Air-Gap Edition (`the-garden.html`)** — Single-file, CSP-enforced zero-network browser app (`connect-src 'none'`).
+
+## Enforced Controls — Live Local App (`app/`)
+
+1. **Loopback-only binding & localhost CSRF/DNS-rebinding defense.** `app/server.mjs` binds strictly to `127.0.0.1` (never `0.0.0.0`), rejects unexpected `Host` / `Origin` headers, and requires a per-launch 256-bit random `X-Garden-Token` verified with `crypto.timingSafeEqual` on every `/api/*` request.
+2. **Key & data isolation outside git.** Local seeds, outbox receipts, Ed25519 device signing keys, and optional API keys live in `~/.common-ground/garden/` (`0700` dir / `0600` files on POSIX), never inside the workspace repo. API keys are masked in every browser response (`sk-a…1234`), and signing keys are never exposed to any LLM.
+3. **Opt-in read-only Add-ons & canonical `realpath` folder jail.** Fresh installs start with `0` enabled Add-ons. Local folder reads are strictly read-only, opt-in per folder, capped in file size, and verified via `fs.realpathSync()` to block `..` and symlink traversal. Outbound Web & Image Search calls run only when the user explicitly enables the **Web & Image Search** Add-on.
+4. **Untrusted context fencing & human-only signing.** Web/file excerpts passed to an LLM are wrapped in an explicit untrusted-data fence, and `RFC-0001` Draft 0.2 Ed25519 signing runs only on an explicit human click (`POST /api/sign-decision`), self-verifying before writing to the local outbox.
+5. **Automated smoke & security verification.** `verify.py` syntax-checks `app/server.mjs`, `app/smoke_test.mjs`, and `app/ui.html`, and runs `app/smoke_test.mjs` to verify unauthenticated `403`, foreign `Origin` `403`, path-traversal `403`, API key masking, and independent Ed25519 signature verification.
+
+## Enforced Controls — Offline Air-Gap Edition (`the-garden.html`)
 
 1. **Browser-enforced zero-network CSP.** The document ships with `<meta http-equiv="Content-Security-Policy">` locking `default-src 'none'`, `connect-src 'none'`, `img-src data:`, `font-src 'none'`, `frame-src 'none'`, `form-action 'none'`, `base-uri 'none'`, and exact `'sha256-...'` hashes on `script-src` (no `'unsafe-inline'` scripts). `verify.py` parses the HTML DOM (never executing the file) and fails if any directive is weakened, commented out, or has extra sources, or if file digests drift from `RELEASE-HASHES.md`.
 2. **Pixel-level burn-in redaction.** Exported PNGs overwrite drawn redaction rectangles with solid black pixels and re-encode fresh image bytes without ancillary metadata chunks. Zero-box pins are explicitly labeled **Unredacted (0 boxes)** and trigger an amber Consent Gate warning.

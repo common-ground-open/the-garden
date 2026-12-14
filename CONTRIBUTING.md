@@ -10,7 +10,9 @@ Contributions are welcome via GitHub Pull Requests. Every PR automatically runs 
 
 ## Hard Contribution Rules
 
-1. **Single-file, CSP-enforced zero-network invariant.** `the-garden.html` must stay self-contained with its strict `Content-Security-Policy` (`default-src 'none'`, `connect-src 'none'`, `img-src data:`, exact `'sha256-...'` hashes on `script-src`, no `'unsafe-inline'` scripts). If you edit inline JS in a reviewed PR, update both the `script-src` SHA-256 hash and [`RELEASE-HASHES.md`](RELEASE-HASHES.md) so `verify.py` passes (reviewers compare `RELEASE-HASHES.md` diffs directly).
+1. **Two clean, zero-dependency editions:**
+   - **Live Local App (`app/`):** Node 18+ built-ins only (zero `npm install`). Must bind strictly to `127.0.0.1`, enforce `X-Garden-Token` + `Host`/`Origin` checks, keep local files read-only and `realpath`-jailed, mask API keys from browser responses, and keep signing keys off-limits to any LLM.
+   - **Offline Air-Gap Edition (`the-garden.html`):** Must stay a single self-contained file with its strict `Content-Security-Policy` (`default-src 'none'`, `connect-src 'none'`, `img-src data:`, exact `'sha256-...'` hashes on `script-src`, no `'unsafe-inline'` scripts). If you edit inline JS in a reviewed PR, update both the `script-src` SHA-256 hash and [`RELEASE-HASHES.md`](RELEASE-HASHES.md) so `verify.py` passes (reviewers compare `RELEASE-HASHES.md` diffs directly).
 2. **Zero real personal data or vendor lock-in.** All sample boards and fixtures must be 100% synthetic (`example.invalid`, `TEST-NET` IPs).
 3. **DCO sign-off on every commit (`git commit -s`).** No CLA is required; DCO sign-off confirms your right to contribute under `Apache-2.0` (`LICENSE`).
-4. **Verify before opening a PR.** Run `python3 verify.py` (or `py -3 verify.py` on Windows) and confirm exit code `0`.
+4. **Verify before opening a PR.** Run `python3 verify.py` (or `python verify.py` on Windows) and confirm exit code `0` (checks both `app/` smoke tests and `the-garden.html` CSP/hashes).
