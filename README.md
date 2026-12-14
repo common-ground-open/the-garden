@@ -16,9 +16,9 @@
 * **Try it in your browser right now:** [**common-ground-open.github.io/the-garden**](https://common-ground-open.github.io/the-garden/) *(served as a static file; once loaded it makes zero network requests — you can unplug your Wi-Fi or check DevTools → Network).*
 * **Or run it locally from disk:** *(Note: clicking `the-garden.html` inside GitHub's file browser shows source code, not the app. Download `the-garden.html` from [**Releases**](https://github.com/common-ground-open/the-garden/releases)—or click **Raw → Save As**—then double-click the saved file on your computer.)*
 
-The app opens as a **calm blank slate**—paste a screenshot (`Ctrl+V`), drop an image, or write a decision, and rooms/tools appear as you use them. Want to test-drive first? Click **Try a 60-second sample** for 3 synthetic starter scenarios (*Vendor Invoice Dispute*, *Incident Triage*, and *Personal Bill Check*) and the optional 4-step walkthrough:
+The app opens to a calm **"Plant a seed."** blank slate—type a thought or question, paste a screenshot (`Ctrl+V`), or drop an image, and spaces/tools appear progressively as you work. Want to test-drive first? Click **Try a 60-second synthetic sample** for 3 starter scenarios (*Vendor Invoice Dispute*, *Incident Triage*, and *Personal Bill Check*) and the optional 4-step walkthrough:
 
-1. Drop/paste your own PNG/JPG screenshot (or click **Try a 60-second sample**).
+1. Type a thought to start a decision, drop/paste your own PNG/JPG screenshot, or click **Try a 60-second synthetic sample**.
 2. On the **Pinboard**, press `P` and drag across the sensitive card, switch to **Redact** (`R`) to paint solid black boxes over the email, token, IP, or member ID, then click **Save Redacted PNG**.
    - Redacted pixels are overwritten with solid black and re-encoded into a fresh PNG without source metadata.
 3. Open **Decisions** (`2`) → choose option **`a`**, **`b`**, or **`c`** → click **Send to Outbox** to walk through:

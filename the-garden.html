@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-/7z+5AOJ985wrxE29Xn0Wwg6HGb4PNVDEZoPw/23OoQ='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbFkpfZJCkUhAsOjYwm1jiArHCOr8On2Ca3kZefjXcU=' 'sha256-hPbqx8zfOfTMKfkzavvzucRCyFMPgI5fMEPQ8c1Uzm0='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The Garden · Ring 0</title>
 <script>(function(){try{var t=localStorage.getItem('garden.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var s=parseInt(localStorage.getItem('garden.scale'),10);if(s>=85&&s<=150)document.documentElement.style.fontSize=s+'%';}catch(e){}})();</script>
@@ -46,22 +46,18 @@ code,pre,kbd,.mono{font-family:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Cons
 
 /* ---------- shell ---------- */
 .app{display:grid;height:100vh;grid-template-rows:auto minmax(0,1fr);
-  grid-template-columns:clamp(200px,15.5rem,24vw) minmax(0,1fr) clamp(280px,23rem,32vw)}
-.app.blank{grid-template-columns:minmax(0,1fr)}
-.app.blank .rail,.app.blank .insp,.app.blank #aiBtn{display:none}
-.app.blank .main{display:grid;place-items:center;padding:2rem 1.4rem 3rem}
-.app.no-insp{grid-template-columns:clamp(200px,15.5rem,24vw) minmax(0,1fr)}
+  grid-template-columns:clamp(208px,14.5rem,22vw) minmax(0,1fr) clamp(280px,23rem,32vw)}
+.app.no-insp{grid-template-columns:clamp(208px,14.5rem,22vw) minmax(0,1fr)}
 .app.no-insp .insp{display:none}
-.app:not(.blank) .brand-pill{display:none}
-.brand-pill{margin-left:.25rem}
-.top{grid-column:1/-1;display:flex;align-items:center;gap:.6rem .75rem;flex-wrap:wrap;padding:.55rem 1rem;background:var(--rail);border-bottom:1px solid var(--border);min-height:3.4rem}
-.brand{display:flex;align-items:center;gap:.6rem;min-width:0}
-.mark{display:grid;place-items:center;width:2rem;height:2rem;border-radius:9px;background:var(--sage-soft);border:1px solid var(--border-strong);color:var(--sage);font-size:1.1rem}
-.brand-name{font-weight:700;letter-spacing:-.01em}
-.brand-sub{font-size:.8125rem;color:var(--muted)}
+.app.blank .main{display:grid;place-items:center;padding:2rem 1.8rem 3rem}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:.5rem .65rem;flex-wrap:wrap;padding:.45rem .9rem;background:var(--rail);border-bottom:1px solid var(--border);min-height:3.1rem}
+.brand{display:flex;align-items:center;gap:.55rem;min-width:0}
+.mark{display:grid;place-items:center;width:1.85rem;height:1.85rem;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--sage);font-size:1.05rem}
+.brand-name{font-weight:650;letter-spacing:-.01em;font-size:.9375rem}
+.brand-sub{font-size:.78rem;color:var(--muted)}
 .rail,.main,.insp{overflow-y:auto;scrollbar-gutter:stable;min-height:0}
-.rail{background:var(--rail);border-right:1px solid var(--border);padding:.85rem .7rem}
-.main{background:var(--canvas);padding:1.25rem 1.4rem 3rem}
+.rail{background:var(--rail);border-right:1px solid var(--border);padding:.75rem .6rem 1.5rem;display:flex;flex-direction:column}
+.main{background:var(--canvas);padding:1.35rem 1.8rem 3rem}
 .insp{background:var(--surface);border-left:1px solid var(--border);padding:1rem 1rem 3rem}
 .main:focus{outline:none}
 
@@ -107,15 +103,29 @@ input[type=range]{accent-color:var(--sage)}
 .iconbtn{padding:.42rem .6rem}
 
 /* rail */
-.rooms{display:grid;gap:.3rem;margin-bottom:1.2rem}
-.room{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.6rem;width:100%;text-align:left;font:inherit;color:var(--text);
-  background:transparent;border:1px solid transparent;border-radius:11px;padding:.55rem .6rem;cursor:pointer}
-.room:hover{background:var(--surface);border-color:var(--border)}
-.room.on{background:var(--sage-soft);border-color:var(--sage)}
-.room-name{display:block;font-weight:650}
-.room-sub{display:block;font-size:.8125rem;color:var(--muted)}
-.room .count{font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.rail-sec{border-top:1px solid var(--border);padding-top:.9rem;margin-top:.9rem}
+.rail-actions{display:grid;gap:.15rem;margin-bottom:.85rem}
+.rail-act{display:flex;align-items:center;gap:.55rem;width:100%;text-align:left;font:inherit;font-size:.875rem;color:var(--text);
+  background:transparent;border:1px solid transparent;border-radius:8px;padding:.42rem .55rem;cursor:pointer}
+.rail-act:hover{background:var(--card)}
+.rail-act .ri{width:1.1rem;text-align:center;color:var(--muted);flex:none}
+.rail-label{font-size:.75rem;font-weight:600;color:var(--muted);padding:.25rem .55rem .2rem;margin-top:.55rem}
+.rooms{display:grid;gap:.15rem;margin-bottom:.35rem}
+.room{display:grid;grid-template-columns:1.1rem minmax(0,1fr) auto;align-items:center;gap:.5rem;width:100%;text-align:left;font:inherit;font-size:.875rem;color:var(--text);
+  background:transparent;border:1px solid transparent;border-radius:8px;padding:.42rem .55rem;cursor:pointer}
+.room:hover{background:var(--card)}
+.room.on{background:var(--card);border-color:var(--border);font-weight:600}
+.room .ri{text-align:center;color:var(--muted);font-size:.875rem}
+.room.on .ri{color:var(--sage)}
+.room-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room .count{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rail-pinned{display:grid;gap:.12rem;margin-bottom:.4rem}
+.pin-nav{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;font:inherit;font-size:.84rem;color:var(--muted);
+  background:transparent;border:0;border-radius:8px;padding:.35rem .55rem;cursor:pointer}
+.pin-nav:hover{background:var(--card);color:var(--text)}
+.pin-nav.on{background:var(--card);color:var(--text);font-weight:550}
+.pin-nav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-bottom{margin-top:auto;padding-top:.75rem}
+.rail-sec{border-top:1px solid var(--border);padding-top:.65rem;margin-top:.65rem}
 .fp{font-size:.8125rem;word-break:break-all;color:var(--text)}
 .rail .btn.block{margin-top:.4rem}
 
@@ -146,15 +156,22 @@ input[type=range]{accent-color:var(--sage)}
 .welcome{max-width:34rem;text-align:center;padding:2rem 1rem}
 .welcome h2{font-size:1.25rem;margin-bottom:.4rem}
 .welcome .row{justify-content:center;margin-top:1rem}
-.blank-shell{width:min(44rem,100%);margin:auto}
-.blank-stage{background:var(--stage);border:1.5px dashed var(--border-strong);border-radius:18px;padding:2.4rem 2rem;text-align:center}
-.blank-stage.drop{border-color:var(--sage);background:var(--sage-soft)}
-.blank-stage h1{font-size:1.55rem;letter-spacing:-.02em;margin:0 0 .5rem}
-.blank-stage .lead{color:var(--muted);font-size:1rem;max-width:32rem;margin:0 auto 1.35rem;line-height:1.5}
-.blank-actions{display:flex;justify-content:center;gap:.65rem;flex-wrap:wrap}
-.blank-secondary{display:flex;justify-content:center;align-items:center;gap:.55rem 1.2rem;flex-wrap:wrap;margin-top:1.45rem;padding-top:1.1rem;border-top:1px solid var(--border);font-size:.875rem;color:var(--muted)}
-.blank-samples{margin-top:1rem;text-align:left}
-.blank-samples .scenarios{margin-top:.6rem}
+.seed-shell{width:min(38rem,100%);margin:auto}
+.seed-head{margin-bottom:1.15rem}
+.seed-head h1{font-size:1.55rem;font-weight:650;letter-spacing:-.02em;margin:0 0 .35rem}
+.seed-head p{color:var(--muted);font-size:.9375rem;margin:0;line-height:1.5}
+.seed-bar{display:flex;align-items:center;gap:.45rem;padding:.45rem .55rem;border-radius:14px;background:var(--card);border:1px solid var(--border-strong)}
+.seed-bar:focus-within{border-color:var(--sage)}
+.seed-bar.drop{border-color:var(--sage);background:var(--sage-soft)}
+.seed-bar input[type=text]{border:0;background:transparent;padding:.35rem .25rem;font-size:.9375rem;flex:1;min-width:0}
+.seed-bar input[type=text]:focus{outline:none}
+.seed-ic{width:2rem;height:2rem;border-radius:9px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;font-size:1.05rem;flex:none}
+.seed-ic:hover{background:var(--surface);color:var(--text)}
+.seed-lines{display:grid;gap:.15rem;margin-top:.9rem}
+.seed-line{display:block;width:100%;text-align:left;font:inherit;font-size:.84rem;color:var(--muted);background:transparent;border:0;border-radius:8px;padding:.4rem .55rem;cursor:pointer}
+.seed-line:hover{background:var(--card);color:var(--text)}
+.blank-samples{margin-top:.9rem;text-align:left}
+.blank-samples .scenarios{margin-top:.55rem}
 
 /* pins */
 .pin-item{display:grid;grid-template-columns:4.2rem minmax(0,1fr);gap:.65rem;align-items:center;width:100%;text-align:left;font:inherit;color:var(--text);
@@ -268,32 +285,35 @@ details>summary{cursor:pointer;font-size:.875rem;color:var(--text);margin:.3rem 
 .sc-card:hover{border-color:var(--sage);background:var(--sage-soft)}
 .sc-card strong{font-size:.9375rem}
 .sc-card .tiny{line-height:1.35}
-.ai-btn{border-color:var(--sage);background:var(--sage-soft)}
-.ai-btn .badge{margin-left:.15rem}
+.ai-btn{background:transparent;border-color:transparent;color:var(--muted)}
+.ai-btn:hover{background:var(--card);border-color:var(--border);color:var(--text)}
+.top .btn{border-color:transparent;background:transparent;color:var(--muted);padding:.36rem .6rem}
+.top .btn:hover{background:var(--card);border-color:var(--border);color:var(--text)}
+.top .btn[aria-pressed="true"]{background:var(--card);border-color:var(--border);color:var(--text)}
 .link-btn{font:inherit;color:var(--text);background:transparent;border:0;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:2px}
 .link-btn:hover{color:var(--sage);text-decoration-color:var(--sage)}
-.rail-util{margin-top:.45rem;padding-top:.45rem;border-top:1px solid var(--border)}
-details.rail-sec>summary{list-style:none;display:flex;align-items:center;gap:.45rem;cursor:pointer;font-size:.875rem;font-weight:650;color:var(--text);margin:0}
+.rail-util{margin-top:.15rem}
+details.rail-sec>summary{list-style:none;display:flex;align-items:center;gap:.45rem;cursor:pointer;font-size:.82rem;font-weight:550;color:var(--muted);margin:0;padding:.15rem .35rem;border-radius:6px}
+details.rail-sec>summary:hover{color:var(--text)}
 details.rail-sec>summary::-webkit-details-marker{display:none}
-details.rail-sec>summary::after{content:'▸';margin-left:auto;color:var(--muted);font-size:.8125rem}
+details.rail-sec>summary::after{content:'▸';margin-left:auto;color:var(--muted);font-size:.78rem}
 details.rail-sec[open]>summary::after{content:'▾'}
-details.rail-sec .rail-body{margin-top:.55rem}
+details.rail-sec .rail-body{margin-top:.5rem;padding:0 .35rem}
 .tg-field{margin-top:.45rem}
 .tg-field label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.2rem}
 .tg-field input,.tg-field select{width:100%;font-size:.8125rem;padding:.35rem .5rem}
 
 @media (max-width:1000px){
   body{overflow:auto}
-  .app{display:block;height:auto}
-  .app.blank .main{display:block;padding:1.25rem 1rem 2.5rem}
-  .blank-stage{padding:1.6rem 1.15rem}
+  .app,.app.no-insp{display:block;height:auto}
+  .app.blank .main{display:block;padding:1.5rem 1rem 2.5rem}
   .rail,.main,.insp{overflow:visible;border:0}
-  .rail{border-bottom:1px solid var(--border);padding:.6rem .75rem}
-  .rooms{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.45rem}
-  .room{width:auto;flex:1 1 8.5rem;padding:.45rem .6rem}
-  .room-sub{display:none}
-  .rail-util{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:0;padding-top:.35rem}
-  .rail-sec{margin-top:.5rem;padding-top:.5rem}
+  .rail{border-bottom:1px solid var(--border);padding:.6rem .75rem;display:block}
+  .rail-actions,.rooms{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.4rem}
+  .rail-act,.room{width:auto;flex:0 1 auto;padding:.38rem .55rem}
+  .rail-pinned,.rail-label{display:none}
+  .rail-bottom{margin-top:.35rem;padding-top:.35rem}
+  .rail-sec{margin-top:.45rem;padding-top:.45rem}
   .two{grid-template-columns:1fr}
   .toasts{top:auto;bottom:1rem}
 }
@@ -306,11 +326,10 @@ details.rail-sec .rail-body{margin-top:.55rem}
   <header class="top">
     <div class="brand">
       <span class="mark" aria-hidden="true">❦</span>
-      <div><div class="brand-name">The Garden <span class="muted">· Ring 0</span></div><div class="brand-sub">I tend my garden</div></div>
-      <span class="badge ok brand-pill">Offline · Zero Network</span>
+      <div><div class="brand-name">The Garden</div><div class="brand-sub">Private · Offline</div></div>
     </div>
     <div class="spacer"></div>
-    <button class="btn ai-btn" id="aiBtn" aria-haspopup="dialog" title="How to pair this offline file with ChatGPT, Claude, Gemini, or local Ollama"><span>Use with Any AI</span><span class="badge ok" id="aiModePill">Offline · Zero Network</span></button>
+    <button class="btn ai-btn" id="aiBtn" aria-haspopup="dialog" title="How to pair this offline file with ChatGPT, Claude, Gemini, or local Ollama"><span>Offline · Any AI</span><span aria-hidden="true">⚙</span></button>
     <div class="scale" role="group" aria-label="Text size">
       <button class="btn iconbtn" id="scaleDown" aria-label="Smaller text">A−</button>
       <input type="range" id="scaleRange" min="85" max="150" step="5" value="100" aria-label="Text size percent">
@@ -1794,8 +1813,8 @@ function startReset() {
 function resetUI() { Object.assign(UI, { room: 'pinboard', mode: 'interact', view: 'board', selPin: null, selDec: null, selPacket: null, drag: null, lastRender: '', cite: null, bundle: null, bundleVerify: null, verifyResult: null, chain: null, showWorkspace: false, showSamples: false }); UI.picked = new Set(); UI.sigCache = new Map(); UI.discloseFields = new Set(); }
 
 /* ===================== decisions ===================== */
-function newDecision(sample) {
-  const d = { id: uid('d'), n: S.nextDec++, created: nowISO(), question: '', options: { a: '', b: '', c: '' }, choice: null, rationale: '', pins: [], exports: [] };
+function newDecision(sample, initialQuestion) {
+  const d = { id: uid('d'), n: S.nextDec++, created: nowISO(), question: typeof initialQuestion === 'string' ? initialQuestion.trim() : '', options: { a: '', b: '', c: '' }, choice: null, rationale: '', pins: [], exports: [] };
   if (sample) {
     const ab = activeBoard();
     const sb = SAMPLE_BOARDS.find(x => ab && (x.id === ab.scenarioId || x.name === ab.name)) || SAMPLE_BOARDS[0];
@@ -1805,7 +1824,7 @@ function newDecision(sample) {
     d.pins = S.pins.filter(p => !ab || p.boardId === ab.id).map(p => p.id).slice(0, 3);
   }
   S.decisions.push(d); UI.selDec = d.id; UI.room = 'decisions'; save(); render();
-  if (!sample) setTimeout(() => $('#dq') && $('#dq').focus(), 0);
+  if (!sample) setTimeout(() => { const el = d.question ? document.querySelector('[data-field="options.a"]') : $('#dq'); if (el) el.focus(); }, 0);
 }
 function choose(k) {
   const d = decById(UI.selDec); if (!d) { toast('Create or pick a decision first.', 'warn'); return; }
@@ -1814,9 +1833,9 @@ function choose(k) {
 
 /* ===================== rendering ===================== */
 const ROOMS = [
-  { id: 'pinboard', name: 'Pinboard', sub: 'Capture & redact' },
-  { id: 'decisions', name: 'Decisions', sub: 'a / b / c' },
-  { id: 'outbox', name: 'Outbox', sub: 'Sign · prompt · verify' }
+  { id: 'pinboard', name: 'Pinboard', icon: '▢', sub: 'Capture & redact' },
+  { id: 'decisions', name: 'Decisions', icon: '✎', sub: 'a / b / c' },
+  { id: 'outbox', name: 'Outbox', icon: '↗', sub: 'Sign · prompt · verify' }
 ];
 const PROMPT_MODES = [
   ['off', 'Manual / Offline (Default)', 'Cleanest default — copy prompts yourself whenever you want AI help.'],
@@ -1869,9 +1888,9 @@ function render() {
   const appEl = $('#app');
   if (appEl) {
     appEl.classList.toggle('blank', blank);
-    appEl.classList.toggle('no-insp', !blank && !hasInspector());
+    appEl.classList.toggle('no-insp', blank || !hasInspector());
   }
-  renderTop(); if (!blank) renderRail();
+  renderTop(); renderRail();
   const m = main(), i = insp(), st = m.scrollTop, si = i.scrollTop;
   const rr = { pinboard: [roomPinboard, inspPinboard], decisions: [roomDecisions, inspDecisions], gate: [roomGate, inspGate], outbox: [roomOutbox, inspOutbox] }[UI.room];
   m.innerHTML = blank ? rr[0]() : (tourBanner() + rr[0]());
@@ -1882,11 +1901,6 @@ function render() {
   if (UI.room === 'outbox') verifyVisibleSigs();
 }
 function renderTop() {
-  const pill = $('#aiModePill');
-  if (pill) {
-    pill.textContent = 'Offline · Zero Network';
-    pill.className = 'badge ok';
-  }
   const aiBtn = $('#aiBtn');
   if (aiBtn) aiBtn.title = `Pair offline with any AI (Prompt destination tag: ${COMPUTE_LABEL[S.compute] || 'off (default)'})`;
   const dark = document.documentElement.dataset.theme !== 'light';
@@ -1905,11 +1919,22 @@ function renderRail() {
   const showGate = UI.showWorkspace || UI.room === 'gate' || S.outbox.length > 0 || S.ledger.length > 0;
   const visibleRooms = ROOMS.filter(r => r.id !== 'outbox' || showOutbox);
   const hasHiddenRooms = !showOutbox || !showGate;
-  $('#rail').innerHTML = `<div class="rooms">${visibleRooms.map((r, i) => `<button class="room ${UI.room === r.id ? 'on' : ''}" data-act="room" data-room="${r.id}" ${UI.room === r.id ? 'aria-current="page"' : ''}><kbd>${i + 1}</kbd><span><span class="room-name">${r.name}</span><span class="room-sub">${r.sub}</span></span><span class="count" aria-label="${counts[r.id]} items">${counts[r.id]}</span></button>`).join('')}</div>
-  ${showGate ? `<div class="rail-util"><button class="room ${UI.room === 'gate' ? 'on' : ''}" data-act="room" data-room="gate" ${UI.room === 'gate' ? 'aria-current="page"' : ''} title="View Consent Gate audit history, guard catalog, and prompt tags"><span aria-hidden="true">⛩</span><span><span class="room-name">Gate Audit &amp; Guards</span><span class="room-sub">History &amp; settings</span></span><span class="count" aria-label="${counts.gate} gate records">${counts.gate}</span></button></div>` : ''}
-  ${hasHiddenRooms ? `<div style="margin:.2rem 0 .4rem;padding:0 .6rem"><button class="link-btn tiny muted" data-act="expand-workspace">Show all rooms…</button></div>` : ''}
+  const planted = [
+    ...S.boards.slice(-3).reverse().map(b => ({ kind: 'board', id: b.id, label: b.name || 'Board', on: UI.room === 'pinboard' && S.activeBoard === b.id })),
+    ...S.decisions.slice(-4).reverse().map(d => ({ kind: 'dec', id: d.id, label: d.question || ('Decision D' + d.n), on: UI.room === 'decisions' && UI.selDec === d.id }))
+  ];
+  $('#rail').innerHTML = `<div class="rail-actions">
+    <button class="rail-act" data-act="plant-seed"><span class="ri" aria-hidden="true">+</span><span>Plant a seed</span></button>
+    <button class="rail-act" data-act="open-image"><span class="ri" aria-hidden="true">◫</span><span>Attach screenshot…</span></button>
+  </div>
+  <div class="rail-label">Spaces</div>
+  <div class="rooms">${visibleRooms.map(r => `<button class="room ${UI.room === r.id ? 'on' : ''}" data-act="room" data-room="${r.id}" ${UI.room === r.id ? 'aria-current="page"' : ''}><span class="ri" aria-hidden="true">${r.icon}</span><span class="room-name">${r.name}</span><span class="count" aria-label="${counts[r.id]} items">${counts[r.id] || ''}</span></button>`).join('')}</div>
+  ${showGate ? `<div class="rail-util"><button class="room ${UI.room === 'gate' ? 'on' : ''}" data-act="room" data-room="gate" ${UI.room === 'gate' ? 'aria-current="page"' : ''} title="View Consent Gate audit history, guard catalog, and prompt tags"><span class="ri" aria-hidden="true">⛩</span><span class="room-name">Gate Audit</span><span class="count" aria-label="${counts.gate} gate records">${counts.gate || ''}</span></button></div>` : ''}
+  ${hasHiddenRooms ? `<div style="padding:.15rem .55rem .2rem"><button class="link-btn tiny muted" data-act="expand-workspace">Show all spaces…</button></div>` : ''}
+  ${planted.length ? `<div class="rail-label">Planted</div><div class="rail-pinned">${planted.map(x => `<button class="pin-nav ${x.on ? 'on' : ''}" data-act="${x.kind === 'board' ? 'jump-board' : 'jump-dec'}" data-id="${esc(x.id)}" title="${esc(x.label)}"><span aria-hidden="true">${x.kind === 'board' ? '▢' : '✎'}</span><span>${esc(x.label)}</span></button>`).join('')}</div>` : ''}
+  <div class="rail-bottom">
   <details class="rail-sec" id="railKeyDetails" ${prevKeyOpen ? 'open' : ''}>
-    <summary><span>Signing key</span><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">Ed25519 ${st.rfc8032 ? '✓' : '✗'}</span></summary>
+    <summary><span>Signing key</span><span class="tiny muted">${st.rfc8032 ? 'Ed25519 ✓' : 'Check ✗'}</span></summary>
     <div class="rail-body">
       <div class="fp mono" title="SHA-256 fingerprint of your Ed25519 public key">${esc(keyInfo.fp || 'generating…')}</div>
       <div class="row" style="margin-top:.45rem"><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">${Ed.engine === 'webcrypto' ? 'WebCrypto' : 'pure-JS'}</span><span class="badge ${st.rfc8032 ? 'ok' : 'bad'}">RFC 8032 ${st.rfc8032 ? '✓' : '✗'}</span></div>
@@ -1917,13 +1942,13 @@ function renderRail() {
     </div>
   </details>
   <details class="rail-sec" id="railGroveDetails" ${prevGroveOpen ? 'open' : ''}>
-    <summary><span>Target Grove</span><span class="badge ${customGrove ? 'warn' : ''}" id="tgSummaryBadge">${customGrove ? 'Ring ' + tg.ring : 'Personal · Ring 0'}</span></summary>
+    <summary><span>Target Grove</span><span class="tiny muted" id="tgSummaryBadge">${customGrove ? 'Ring ' + tg.ring : 'Personal'}</span></summary>
     <div class="rail-body">
-      <p class="tiny muted">Optional. Defaults to Personal (Ring 0). Set a Grove ID, ring, and epoch only when signing packets for a team Grove.</p>
+      <p class="tiny muted">Optional. Defaults to Personal (local only). Set a Grove ID, ring, and epoch only when signing packets for a team Grove.</p>
       <div class="tg-field"><label for="tgGrove">Grove ID</label><input id="tgGrove" type="text" class="mono" value="${esc(tg.grove)}" placeholder="local-garden"></div>
       <div class="tg-field"><label for="tgRing">Ring (0–3)</label><select id="tgRing">${[0, 1, 2, 3].map(r => `<option value="${r}" ${tg.ring === r ? 'selected' : ''}>Ring ${r}${r === 0 ? ' (Personal)' : r === 1 ? ' (Team Intake)' : r === 2 ? ' (Department)' : ' (Org)'}</option>`).join('')}</select></div>
       <div class="tg-field"><label for="tgEpoch">Epoch</label><input id="tgEpoch" type="text" class="mono" value="${esc(tg.epoch)}" placeholder="e0"></div>
-      <button class="btn block" data-act="reset-target-grove" ${customGrove ? '' : 'disabled'}>Reset to Personal (Ring 0)</button>
+      <button class="btn block" data-act="reset-target-grove" ${customGrove ? '' : 'disabled'}>Reset to Personal</button>
     </div>
   </details>
   <details class="rail-sec" id="railDataDetails" ${prevDataOpen ? 'open' : ''}>
@@ -1934,7 +1959,7 @@ function renderRail() {
       <button class="btn block danger" data-act="reset">Reset local data…</button>
       <p class="tiny muted" style="margin-top:.5rem">Stored in ${esc(UI.storage)} only. Last backup: ${S.lastBackupAt ? esc(timeOf(S.lastBackupAt)) : 'never'}.</p>
     </div>
-  </details>`;
+  </details></div>`;
 }
 
 /* ---- pinboard ---- */
@@ -1952,20 +1977,24 @@ function roomPinboard() {
     <div class="scenarios">${SAMPLE_BOARDS.map(sb => `<button class="sc-card" data-act="load-scenario" data-scenario="${sb.id}"><span class="badge">${esc(sb.tag)}</span><strong>${esc(sb.label)}</strong><span class="tiny muted">${esc(sb.blurb)}</span></button>`).join('')}</div>
     <p class="tiny muted" style="text-align:center;margin:.6rem 0 0">All sample data is synthetic (example.invalid, TEST-NET IPs). Nothing leaves your browser.</p></div>` : '';
   if (isBlankSlate()) {
-    return `<div class="blank-shell">${tourBanner()}<div class="blank-stage" id="dropzone">
-      <h1>Start with what's on your desk.</h1>
-      <p class="lead">Paste a screenshot (<kbd>Ctrl</kbd>+<kbd>V</kbd>), drop an image, or write a quick decision. Everything stays offline in your browser — rooms and tools grow as you use them.</p>
-      <div class="blank-actions">
-        <button class="btn primary" data-act="open-image">Choose an image…</button>
-        <button class="btn" data-act="new-dec">Write a decision</button>
+    return `<div class="seed-shell">${tourBanner()}
+      <div class="seed-head">
+        <h1>Plant a seed.</h1>
+        <p>Just for you. Drop or paste a screenshot (<kbd>Ctrl</kbd>+<kbd>V</kbd>), jot a question to decide on, or keep private notes — everything stays offline in this browser.</p>
       </div>
-      <div class="blank-secondary">
-        <button class="link-btn" data-act="toggle-samples" aria-expanded="${UI.showSamples}">Try a 60-second sample ${UI.showSamples ? '▴' : '▾'}</button>
-        <button class="link-btn" data-act="restore">Restore backup…</button>
-        <button class="link-btn" data-act="expand-workspace">Open full workspace</button>
+      <div class="seed-bar" id="dropzone">
+        <button type="button" class="seed-ic" data-act="open-image" aria-label="Attach a screenshot" title="Attach a screenshot">+</button>
+        <label class="sr" for="seedInput">Plant a thought or decision</label>
+        <input id="seedInput" type="text" placeholder="Plant a thought, paste a screenshot (Ctrl+V), or type what you're deciding…">
+        <button type="button" class="seed-ic" data-act="plant-submit" aria-label="Start decision" title="Start decision">↵</button>
+      </div>
+      <div class="seed-lines">
+        <button type="button" class="seed-line" data-act="open-image">↳ Black out sensitive details in a screenshot</button>
+        <button type="button" class="seed-line" data-act="toggle-samples" aria-expanded="${UI.showSamples}">↳ Try a 60-second synthetic sample ${UI.showSamples ? '▴' : '▾'}</button>
+        <button type="button" class="seed-line" data-act="restore">↳ Restore a local backup…</button>
       </div>
       ${sampleDrawer}
-    </div></div>`;
+    </div>`;
   }
   const head = `<div class="room-head"><div><h1>Pinboard</h1><p class="muted">${hasBoards ? 'Press <kbd>P</kbd> to capture a region, <kbd>R</kbd> to black out sensitive text, then save the redacted PNG.' : 'Paste an image (<kbd>Ctrl</kbd>+<kbd>V</kbd>), drop a file here, or choose one from disk.'}</p></div>
     ${hasBoards ? `<div class="row"><button class="btn" data-act="open-image">Add image…</button></div>` : ''}</div>`;
@@ -2225,6 +2254,17 @@ function toggleAiModal(open, keepRet) {
 /* ===================== events ===================== */
 const ACT = {
   room: el => { UI.room = el.dataset.room; UI.mode = 'interact'; render(); main().focus({ preventScroll: true }); },
+  'plant-seed': () => {
+    if (isBlankSlate()) { const el = $('#seedInput'); if (el) el.focus(); return; }
+    newDecision(false);
+  },
+  'plant-submit': () => {
+    const el = $('#seedInput');
+    const q = el ? el.value.trim() : '';
+    newDecision(false, q);
+  },
+  'jump-board': el => { S.activeBoard = el.dataset.id; UI.room = 'pinboard'; UI.view = 'board'; UI.mode = 'interact'; save({ quiet: true }); render(); },
+  'jump-dec': el => { UI.selDec = el.dataset.id; UI.room = 'decisions'; render(); },
   'toggle-samples': () => { UI.showSamples = !UI.showSamples; render(); },
   'expand-workspace': () => { UI.showWorkspace = true; render(); },
   'load-sample': () => loadSampleBoards().catch(e => toast(e.message, 'bad')),
@@ -2364,7 +2404,7 @@ document.addEventListener('input', e => {
     else cur.epoch = el.value.trim().normalize('NFC').slice(0, 64) || 'e0';
     S.targetGrove = cur; save({ quiet: true });
     const badge = $('#tgSummaryBadge');
-    if (badge) { const c = isCustomGrove(cur); badge.className = 'badge ' + (c ? 'warn' : ''); badge.textContent = c ? 'Ring ' + cur.ring : 'Personal · Ring 0'; }
+    if (badge) { const c = isCustomGrove(cur); badge.className = 'tiny ' + (c ? '' : 'muted'); badge.textContent = c ? 'Ring ' + cur.ring : 'Personal'; }
     const rst = document.querySelector('[data-act="reset-target-grove"]');
     if (rst) rst.disabled = !isCustomGrove(cur);
   }
@@ -2396,7 +2436,11 @@ document.addEventListener('keydown', e => {
     return;
   }
   const t = e.target, typing = t && (t.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(t.type) || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-  if (typing) { if (e.key === 'Escape') { e.preventDefault(); t.blur(); main().focus({ preventScroll: true }); } return; }
+  if (typing) {
+    if (t.id === 'seedInput' && e.key === 'Enter') { e.preventDefault(); ACT['plant-submit'](); return; }
+    if (e.key === 'Escape') { e.preventDefault(); t.blur(); main().focus({ preventScroll: true }); }
+    return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   if (/^[1-3]$/.test(k)) { e.preventDefault(); ACT.room({ dataset: { room: ROOMS[+k - 1].id } }); return; }
