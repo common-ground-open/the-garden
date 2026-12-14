@@ -2,6 +2,10 @@
 
 Contributions are welcome via GitHub Pull Requests. Every PR automatically runs `python3 verify.py` across Linux, macOS, and Windows before review.
 
+## Scope & Curation
+
+The Garden is a curated minimal reference app for a single person (`+ New seed`, `⊕ Add-ons`). Pull requests for **bug fixes, security hardening, accessibility, and conformance** are always welcome. Please **open an Issue before proposing new UI features or extra chrome** so the calm blank-slate design stays intact.
+
 ## Ways to Help
 
 1. **Cross-browser testing** — Open `the-garden.html` in Firefox, Safari, Chrome, and Edge and report any issues with WebCrypto vs. pure-JS Ed25519 signing, `file://` IndexedDB persistence, PNG burn-in redaction, or keyboard controls.

@@ -195,7 +195,13 @@ function signDecisionPacket(store, { question, options, chosen, rationale, withh
     audience: { grove: 'local-garden', ring: 0, epoch: 'e0' },
     issued_at: ts,
     chain: { seq, prev },
-    body
+    body,
+    provenance: {
+      authored_by: 'human',
+      gate: { outcome: 'approve', consent: 'per_item' },
+      ai_assist: { mode: 'none', role: 'none' }
+    },
+    ...(body._sd ? { sd: { alg: 'sha-256' } } : {})
   };
 
   const canonical = Buffer.from(jcs(unsigned), 'utf8');
