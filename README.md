@@ -1,5 +1,8 @@
 # The Garden
 
+> **Consolidated into [`common-ground-open/common-ground`](https://github.com/common-ground-open/common-ground).**
+> Active development now lives in the single flagship **`common-ground`** repository (plain-English MCP server for OpenCode / Open WebUI / Claude Desktop + built-in local workspace). This repository remains preserved as a read-only archive for the zero-network offline air-gap HTML edition ([`the-garden.html`](https://common-ground-open.github.io/the-garden/)).
+
 **The Garden is an open-source, LLM-agnostic personal desk — bring your own local models (Ollama / LM Studio) or API key, add only the tools you want, and keep portable signed receipts that no AI vendor owns.**
 
 *Nurture your garden (personal). Tend your grove (shared). Steward the forest (public) — on Common Ground.*
